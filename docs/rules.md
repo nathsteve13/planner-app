@@ -34,3 +34,11 @@ These rules were agreed before the first code. Change them only when the owner d
 - A finished set gives 1 point to the main muscle and 0.5 to each helping muscle. A new best set gives 2 more to the main muscle.
 - One muscle earns at most 15 points a week.
 - Going from level 1 to 2 needs 4 points, from 2 to 3 needs 8, and so on.
+
+## Home screen widget
+
+- It shows the tasks of today. When not all of them fit, the open ones come first.
+- The lights of the tower show how much of today is done. All lights are on only when every task of today is finished.
+- A tap finishes a task, also when the app is closed. A task with a standard opens the app, because it needs a number.
+- A tap on anything else opens the app.
+- It stays easy to read on every wallpaper: white text always stands on the dark buildings.

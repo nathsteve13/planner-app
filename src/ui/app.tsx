@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { AppState, BackHandler, KeyboardAvoidingView, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { AppState, BackHandler, KeyboardAvoidingView, Linking, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { isDone } from '../core/plan';
 import type { Store } from '../data/store';
 import { BackupScreen } from './backup-screen';
 import { DataContext, type Desk, DeskContext } from './desk';
@@ -86,6 +87,18 @@ function Planner({ store }: { store: Store }) {
     }),
     [store, navigator, close, say, still],
   );
+
+  // The widget opens a task that needs a result with a link such as planner://result/12.
+  useEffect(() => {
+    const openLink = (link?: string | null) => {
+      const id = Number(link?.match(/^planner:\/\/result\/(\d+)$/)?.[1]);
+      const task = store.data.plan.task(id);
+      if (task && task.standard !== null && !isDone(task)) setSheet({ kind: 'result', taskId: id });
+    };
+    void Linking.getInitialURL().then(openLink);
+    const watch = Linking.addEventListener('url', ({ url }) => openLink(url));
+    return () => watch.remove();
+  }, [store]);
 
   const tab = tabOf(navigator.place);
   return (

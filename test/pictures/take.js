@@ -31,6 +31,16 @@ const server = createServer((request, response) => {
   else response.setHeader('content-type', 'text/html; charset=utf-8').end(HTML);
 });
 
+const WIDGETS = [
+  ['widget-wide', 348, 192, 1],
+  ['widget-tall', 172, 348, 1],
+  ['widget-wide-small', 290, 144, 0],
+  ['widget-wide-done', 348, 240, 3],
+  ['widget-tall-done', 200, 400, 3],
+];
+/** Android shows these two in its list of widgets. */
+const PREVIEWS = ['widget-wide', 'widget-tall'];
+
 const PHONE = { width: 390, height: 844 };
 
 /** Does what the largest text setting of Android does. It runs in the page. */
@@ -155,6 +165,30 @@ async function main() {
     await enlarge();
     await picture('task-form');
   });
+
+  // [name, width, height, finished tasks], on the wallpapers that are the hardest to read on.
+  const wallpapers = {
+    night: 'linear-gradient(#1B2A63, #7C4A86 60%, #F08A5D)',
+    light: 'linear-gradient(#E9F6FF, #FFFDF2)',
+    busy: 'repeating-conic-gradient(#F4C542 0 20deg, #E4572E 0 40deg, #FFF 0 60deg, #17BEBB 0 80deg)',
+  };
+  for (const [name, width, height, finished] of WIDGETS) {
+    db = new DatabaseSync(':memory:');
+    const context = await browser.newContext({ viewport: { width: width + 32, height: height + 32 }, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+    await page.goto(`http://127.0.0.1:${server.address().port}/#widget,${width},${height},${finished}`);
+    await page.evaluate(() => document.fonts.ready);
+    if (PREVIEWS.includes(name)) {
+      await page.locator('#app').screenshot({ path: join(root, 'assets', `${name}.png`), omitBackground: true, scale: 'css' });
+    }
+    await page.addStyleTag({ content: 'body { padding: 16px; box-sizing: border-box }' });
+    for (const [wallpaper, background] of Object.entries(wallpapers)) {
+      await page.evaluate((it) => (document.body.style.background = it), background);
+      await page.screenshot({ path: join(out, `${name}-${wallpaper}.png`) });
+    }
+    await context.close();
+  }
 
   await browser.close();
   server.close();
