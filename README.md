@@ -18,7 +18,7 @@ npm run check
 npm run android
 ```
 
-The last command makes "Planner Test", which installs beside the real app: `android/app/build/outputs/apk/release/app-release.apk`. An iPhone app needs a Mac with Xcode, and nobody has tried it yet.
+The last command makes "Planner Test", which installs beside the real app. It is in `android/app/build/outputs/apk/release`, with one file for each kind of processor. `app-armeabi-v7a-release.apk` works on most phones, and `app-arm64-v8a-release.apk` on new phones that run only 64-bit apps. An iPhone app needs a Mac with Xcode, and nobody has tried it yet.
 
 ## Folders
 

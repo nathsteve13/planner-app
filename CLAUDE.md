@@ -10,7 +10,7 @@ An offline planner that works like a game. React Native with Expo and TypeScript
 
 - `npm run check` runs the type check, lint and all tests.
 - `npm run pictures` saves a picture of every screen in `build/screens`.
-- `npm run android` builds the test app in `android/app/build/outputs/apk/release/app-release.apk`.
+- `npm run android` builds the test app in `android/app/build/outputs/apk/release`, one file for each kind of processor. The 32-bit file (`armeabi-v7a`) is the smallest and also works on most 64-bit phones.
 - `scripts/check-apk.sh <apk>` checks size and permissions.
 
 ## Rules for the code

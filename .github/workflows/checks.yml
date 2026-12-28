@@ -34,24 +34,19 @@ jobs:
       - run: npm ci
       - name: Test and lint
         run: npm run check
+      # The simulated phones need a third file, because they have the processor of a computer.
       - name: Build the test app
-        run: npm run android
-      - name: Check size and permissions
         run: |
-          mkdir -p build
-          cp android/app/build/outputs/apk/release/app-release.apk build/test-app.apk
-          scripts/check-apk.sh build/test-app.apk
-      # A simulated phone has the processor of a computer, so it needs its own build. The rest is the same.
-      - name: Build the app for the simulated phones
-        run: |
+          npx expo prebuild --platform android --no-install
           cd android
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
-          cp app/build/outputs/apk/release/app-release.apk ../build/simulated-phone.apk
+          ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+      - name: Check size and permissions
+        run: for apk in android/app/build/outputs/apk/release/*.apk; do scripts/check-apk.sh "$apk"; done
       - name: Keep the apps
         uses: actions/upload-artifact@v7
         with:
           name: test-app
-          path: build/*.apk
+          path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
 
   phone:
@@ -77,7 +72,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install and open the app
-        run: scripts/try-on-emulator.sh simulated-phone.apk app.planner.trial ${{ matrix.level }}
+        run: scripts/try-on-emulator.sh app-x86_64-release.apk app.planner.trial ${{ matrix.level }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

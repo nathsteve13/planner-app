@@ -12,8 +12,24 @@ const SETTINGS = {
   // The app shows no photos, so it needs no code for these kinds of pictures.
   'expo.gif.enabled': 'false',
   'expo.webp.enabled': 'false',
+  // These parts are only for photos and for downloads.
+  'android.packagingOptions.excludes': '**/libnative-imagetranscoder.so,**/libnative-filters.so,**/libzstd-kmp.so',
+  'android.enableBundleCompression': 'true',
+  'org.gradle.jvmargs': '-Xmx3g -XX:MaxMetaspaceSize=1g',
   EX_DEV_CLIENT_NETWORK_INSPECTOR: 'false',
 };
+
+/** Makes one file for each kind of processor. A file for both would be twice as big. */
+const ONE_FILE_EACH = `android {
+    splits {
+        abi {
+            enable true
+            reset()
+            include(*findProperty('reactNativeArchitectures').split(','))
+            universalApk false
+        }
+    }
+`;
 
 /** Signs the test app with the public test key, so a new test app installs over the old one. */
 const TEST_KEY = `debug {
@@ -36,7 +52,7 @@ module.exports = (config) => {
     if (!debug.test(it.modResults.contents) || !release.test(it.modResults.contents)) {
       throw new Error('Expo changed its build.gradle. Look again at how plugins/small-android-app.js signs the app.');
     }
-    it.modResults.contents = it.modResults.contents.replace(debug, TEST_KEY);
+    it.modResults.contents = it.modResults.contents.replace(debug, TEST_KEY).replace(/^android \{\n/m, ONE_FILE_EACH);
     // Everyone has the test key, so the real app is never signed with it.
     if (!isTest) it.modResults.contents = it.modResults.contents.replace(release, '$1');
     return it;
