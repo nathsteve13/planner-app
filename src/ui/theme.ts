@@ -1,0 +1,87 @@
+import { createContext, use } from 'react';
+import type { TextStyle } from 'react-native';
+
+const light = {
+  ink: '#16213D',
+  back: '#FFFFFF',
+  primary: '#2546CF',
+  onPrimary: '#FFFFFF',
+  error: '#B3261E',
+  dim: '#55607D',
+  line: '#D9DFEC',
+  soft: '#F0F3FA',
+  tint: '#E4E9FF',
+  onTint: '#1D37A6',
+  good: '#1D7A50',
+  warm: '#FFF0C9',
+  track: '#DFE5F1',
+  fieldBorder: '#8791AB',
+  sky: 'linear-gradient(180deg, #62B8EA 0%, #D3EDF8 100%)',
+  onSky: '#10203F',
+  pill: '#FFFFFFD1',
+  onPill: '#16213D',
+};
+
+export type Colours = typeof light;
+
+const dark: Colours = {
+  ink: '#EEF1FB',
+  back: '#141B33',
+  primary: '#9DB1FF',
+  onPrimary: '#10183A',
+  error: '#FFB4AB',
+  dim: '#A9B3D2',
+  line: '#2D3759',
+  soft: '#1D2644',
+  tint: '#27336A',
+  onTint: '#DFE5FF',
+  good: '#6FD3A3',
+  warm: '#46391A',
+  track: '#303B61',
+  fieldBorder: '#6D79A4',
+  sky: 'linear-gradient(180deg, #0F1A44 0%, #2C4384 100%)',
+  onSky: '#FFFFFF',
+  pill: '#0A0F2899',
+  onPill: '#FFFFFF',
+};
+
+export const themes = { light, dark };
+export const ThemeContext = createContext<Colours>(light);
+export const useColours = () => use(ThemeContext);
+
+/** The colours of the buildings, in the order of the project form. The number is saved with the project. */
+export const PROJECT_COLOURS = ['#2F9E6E', '#E5533A', '#3D63DD', '#E0A00C', '#9A55C4', '#0F94A6', '#D9487F', '#6F7D99'];
+export const projectColour = (number: number) => PROJECT_COLOURS[number % PROJECT_COLOURS.length];
+
+/** The colour of a new level, in light and in dark. */
+export const GOLD = '#FFB52B';
+export const ON_GOLD = '#2A1B00';
+export const SHADE = 'rgba(9, 14, 34, 0.55)';
+
+/** The space between the content and the side of the screen. */
+export const EDGE = 18;
+
+const title = (fontSize: number, lineHeight: number): TextStyle => ({
+  fontFamily: 'Unbounded-SemiBold',
+  fontSize,
+  lineHeight,
+  letterSpacing: -0.02 * fontSize,
+});
+const body = (weight: 'Regular' | 'SemiBold' | 'Bold', fontSize: number, lineHeight: number): TextStyle => ({
+  fontFamily: `Figtree-${weight}`,
+  fontSize,
+  lineHeight,
+});
+
+export const type = {
+  huge: title(36, 42),
+  h1: title(24, 28),
+  h2: title(20, 25),
+  h3: title(17, 22),
+  number: title(15, 21),
+  body: body('Regular', 16, 23),
+  strong: body('SemiBold', 16, 23),
+  button: body('Bold', 16, 21),
+  small: body('Regular', 14, 20),
+  label: body('SemiBold', 13, 17),
+} satisfies Record<string, TextStyle>;

@@ -1,8 +1,8 @@
 # Planner app
 
-A free Android planner that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
+A free planner for Android, and later for iPhone, that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
 
-**Status:** step 0 of 7. The app opens and shows its tabs, but you cannot add anything yet.
+**Status:** step 1 of 7. You can plan projects, tasks and habits, finish them with a result, and export or restore everything.
 
 ## Try the design
 
@@ -10,24 +10,27 @@ Open `design/planner-design.html` in a browser. All data in it is invented.
 
 ## Build it
 
-You need JDK 21 and the Android SDK, with `ANDROID_HOME` set.
+You need Node 22. To build the Android app, you also need JDK 17 and the Android SDK, with `ANDROID_HOME` set.
 
 ```sh
-./gradlew test lintDebug assembleTrial
-scripts/check-apk.sh app/build/outputs/apk/trial/app-trial.apk
+npm ci
+npm run check
+npm run android
 ```
 
-`assembleTrial` makes "Planner Test", which installs beside the real app. The tests save pictures of the screens in `app/build/screens`.
+The last command makes "Planner Test", which installs beside the real app: `android/app/build/outputs/apk/release/app-release.apk`. An iPhone app needs a Mac with Xcode, and nobody has tried it yet.
 
 ## Folders
 
 | Folder | What is inside |
 | --- | --- |
-| `app` | Screens, theme and tabs |
-| `core` | Rules of the game, without Android code |
+| `src/core` | Rules of the game, without any screen code |
+| `src/data` | The SQLite database, export and restore |
+| `src/ui` | Screens, animations and texts |
+| `plugins` | Settings for the Android app: size and signing |
 | `design` | The playable design and its source |
 | `docs` | Rules and decisions |
 
 ## Licence
 
-MIT for the code. Fonts, the 3D body and some skills have their own licences, listed in [NOTICE](NOTICE).
+MIT for the code. Fonts and the 3D body have their own licences, listed in [NOTICE](NOTICE).

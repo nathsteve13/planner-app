@@ -1,0 +1,104 @@
+import { type Day, dayOf, parts } from '../core/day';
+import type { ProjectRow, TaskRow } from './database';
+
+/** All data of the app, checked. */
+export interface Backup {
+  readonly day: Day;
+  readonly projects: ProjectRow[];
+  readonly tasks: TaskRow[];
+}
+
+export type ReadBackup = { backup: Backup; problem?: undefined } | { problem: 'bad' | 'newer' };
+
+const APP = 'planner';
+const FORMAT = 1;
+
+export const dayCode = (day: Day): string => {
+  const { year, month, date } = parts(day);
+  return `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+};
+
+/** Empty values are left out, which keeps the file small. */
+export const writeBackup = ({ day, projects, tasks }: Backup): string =>
+  JSON.stringify({ app: APP, format: FORMAT, day: dayCode(day), projects, tasks }, (_, value) => value ?? undefined);
+
+/** Checks every value before anything is replaced, because the file can come from anywhere. */
+export function readBackup(text: string): ReadBackup {
+  try {
+    const file = record(JSON.parse(text));
+    if (file.app !== APP) return { problem: 'bad' };
+    if (whole(file.format) > FORMAT) return { problem: 'newer' };
+    const projects = list(file.projects).map(readProject);
+    const tasks = list(file.tasks).map(readTask);
+    const projectIds = new Set(projects.map((it) => it.id));
+    const taskIds = new Set(tasks.map((it) => it.id));
+    const fits =
+      projectIds.size === projects.length &&
+      taskIds.size === tasks.length &&
+      tasks.every((it) => projectIds.has(it.project_id) && (it.habit_id === null || taskIds.has(it.habit_id)));
+    if (!fits) return { problem: 'bad' };
+    const [, year, month, date] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(words(file.day)) ?? fail();
+    return { backup: { day: dayOf(+year, +month, +date), projects, tasks } };
+  } catch {
+    return { problem: 'bad' };
+  }
+}
+
+function readProject(value: unknown): ProjectRow {
+  const row = record(value);
+  const project: ProjectRow = {
+    id: whole(row.id, 1),
+    type: words(row.type),
+    name: words(row.name),
+    colour: whole(row.colour),
+    start_day: day(row.start_day),
+    end_day: day(row.end_day),
+    finished_when: words(row.finished_when),
+    confirmed_on: orNull(row.confirmed_on, day),
+    deleted_on: orNull(row.deleted_on, day),
+    details: orNull(row.details, words),
+  };
+  return project.end_day >= project.start_day ? project : fail();
+}
+
+function readTask(value: unknown): TaskRow {
+  const row = record(value);
+  return {
+    id: whole(row.id, 1),
+    project_id: whole(row.project_id, 1),
+    title: words(row.title),
+    contribution: orNull(row.contribution, percent),
+    day: orNull(row.day, day),
+    repeat: whole(row.repeat, 0, 127),
+    planned_times: whole(row.planned_times),
+    priority: whole(row.priority, 0, 1),
+    habit_id: orNull(row.habit_id, (it) => whole(it, 1)),
+    result_name: orNull(row.result_name, words),
+    standard: orNull(row.standard, number),
+    reached: orNull(row.reached, percent),
+    result: orNull(row.result, number),
+    done_on: orNull(row.done_on, day),
+    share_when_done: orNull(row.share_when_done, percent),
+    earned: orNull(row.earned, percent),
+    deleted_on: orNull(row.deleted_on, day),
+    details: orNull(row.details, words),
+  };
+}
+
+function fail(): never {
+  throw new Error('This is not a backup of this app.');
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const record = (value: unknown) => (isRecord(value) ? value : fail());
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : fail());
+const words = (value: unknown) => (typeof value === 'string' ? value : fail());
+const number = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : fail());
+const whole = (value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER) => {
+  const it = number(value);
+  return Number.isInteger(it) && it >= min && it <= max ? it : fail();
+};
+const percent = (value: unknown) => whole(value, 0, 100_000);
+/** From the year 1970 to the year 2243. */
+const day = (value: unknown) => whole(value, 0, 100_000);
+const orNull = <T>(value: unknown, read: (value: unknown) => T): T | null => (value === undefined || value === null ? null : read(value));

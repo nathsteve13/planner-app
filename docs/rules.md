@@ -8,6 +8,7 @@ These rules were agreed before the first code. Change them only when the owner d
 - **Small.** The installed app stays under 20 MB. All 3D parts together stay under 2 MB, and one project type under 300 KB.
 - **Safe data.** Data leaves the phone only when the user exports it. Android's own cloud backup is off.
 - **Five tables:** milestones, projects, tasks, notes, settings. Details of one project type go into JSON, so a new type never changes the database.
+- **Deleting is safe.** A deleted project can come back for 30 days. Then its texts are erased. Its numbers stay, so XP and the streak never go down.
 - **Nothing is saved twice.** Percentages, levels and streaks are calculated.
 
 ## Progress

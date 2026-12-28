@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts a simulated phone, installs one APK, opens it, taps every tab and fails if it crashes.
+# Starts a simulated phone, installs one APK, taps every tab, finishes a first task and starts the app again.
+# It fails if the app crashes or forgets something.
 # Usage: scripts/try-on-emulator.sh path/to/app.apk application.id android-level
 set -euo pipefail
 apk=$1
@@ -15,6 +16,8 @@ mkdir -p shots "$ANDROID_AVD_HOME"
 # No answer is given to licence questions: the GitHub runner already has the accepted licences.
 "$tools/sdkmanager" --install "$image" emulator platform-tools </dev/null >/dev/null
 echo no | "$tools/avdmanager" create avd --force --name try --package "$image" --device pixel_5
+# With a hardware keyboard, the keyboard on the screen never covers a button.
+echo "hw.keyboard=yes" >>"$ANDROID_AVD_HOME/try.avd/config.ini"
 emulator -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
 emulator=$!
 sleep 10
@@ -31,7 +34,7 @@ timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" !
 }
 adb install "$apk"
 adb logcat -c
-adb shell am start -W -n "$id/app.planner.MainActivity"
+adb shell am start -W -n "$id/.MainActivity"
 sleep 4
 adb exec-out screencap -p >shots/today.png
 
@@ -43,9 +46,67 @@ for tab in "milestones 30" "evaluate 70" "gym 90"; do
     adb exec-out screencap -p >"shots/$1.png"
 done
 
+# Prints the middle of the last thing on the screen with this text or label. With "field", only a text field counts.
+find_on_screen() {
+    adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || return 1
+    adb exec-out cat /sdcard/screen.xml | python3 -c '
+import re, sys, xml.etree.ElementTree as tree
+name, kind = sys.argv[1], sys.argv[2]
+found = [n for n in tree.parse(sys.stdin).iter("node")
+         if name in (n.get("text"), n.get("content-desc")) and (kind != "field" or n.get("class", "").endswith("EditText"))]
+if not found: sys.exit(1)
+left, top, right, bottom = map(int, re.findall(r"\d+", found[-1].get("bounds")))
+print((left + right) // 2, (top + bottom) // 2)
+' "$1" "${2:-any}"
+}
+
+wait_for() {
+    for _ in 1 2 3 4 5 6 7 8; do
+        if place=$(find_on_screen "$@"); then return; fi
+        sleep 1
+    done
+    adb exec-out screencap -p >shots/failed.png
+    adb shell cat /sdcard/screen.xml || true
+    adb logcat -d -b crash
+    echo "FAILED: \"$1\" is not on the screen." >&2
+    exit 1
+}
+
+tap() {
+    wait_for "$@"
+    adb shell input tap $place
+    sleep 1
+}
+
+type_in() {
+    tap "$1" field
+    # A space is written as %s.
+    adb shell input text "${2// /%s}"
+    sleep 1
+}
+
+tap Today
+tap "Create my first project"
+type_in "Name" "Learn to cook"
+type_in "Finished when" "I can cook 10 meals"
+tap "Create project"
+tap "Add task"
+type_in "Task" "Cook soup"
+tap "Save task"
+wait_for "Task saved"
+tap Today
+tap "Finish Cook soup"
+wait_for "See the finished project"
+adb exec-out screencap -p >shots/finished.png
+
+adb shell am force-stop "$id"
+adb shell am start -W -n "$id/.MainActivity"
+wait_for "Open the result of Cook soup"
+adb exec-out screencap -p >shots/started-again.png
+
 if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id"; then
     adb logcat -d -b crash
     echo "FAILED: the app crashed." >&2
     exit 1
 fi
-echo "The app opened and every tab was tapped without a crash."
+echo "Every tab opened, a task was finished, and it was still there after a new start."

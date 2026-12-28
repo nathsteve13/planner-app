@@ -1,0 +1,167 @@
+// Saves pictures of every screen in build/screens, to compare them with the design.
+// It needs Playwright with Chromium: npx playwright install chromium
+const { execFileSync } = require('node:child_process');
+const { mkdirSync, readFileSync } = require('node:fs');
+const { createServer } = require('node:http');
+const { join } = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const { chromium } = require('playwright');
+
+const root = join(__dirname, '../..');
+const out = join(root, 'build/screens');
+const bundle = join(root, 'build/pictures.js');
+const FONTS = ['Figtree-Regular', 'Figtree-SemiBold', 'Figtree-Bold', 'Unbounded-SemiBold'];
+const HTML = `<!doctype html><meta name="viewport" content="width=device-width"><style>
+${FONTS.map((it) => `@font-face { font-family: "${it}"; src: url("/${it}.ttf") }`).join('\n')}
+html, body, #app { height: 100%; margin: 0; overflow: hidden } #app { display: flex }
+</style><div id="app"></div><script src="/page.js"></script>`;
+
+let db;
+const server = createServer((request, response) => {
+  if (request.url === '/database') {
+    let body = '';
+    request.on('data', (part) => (body += part));
+    request.on('end', () => {
+      const { call, sql, args } = JSON.parse(body);
+      const result = call === 'exec' ? db.exec(sql) : db.prepare(sql)[call](...args);
+      response.end(JSON.stringify(result ?? null));
+    });
+  } else if (request.url === '/page.js') response.end(readFileSync(bundle));
+  else if (request.url.endsWith('.ttf')) response.end(readFileSync(join(root, 'assets/fonts', request.url)));
+  else response.setHeader('content-type', 'text/html; charset=utf-8').end(HTML);
+});
+
+const PHONE = { width: 390, height: 844 };
+
+/** Does what the largest text setting of Android does. It runs in the page. */
+function largeText() {
+  for (const it of document.querySelectorAll('#app [dir], #app input')) {
+    if (it.dataset.large) continue;
+    const { fontSize, lineHeight } = getComputedStyle(it);
+    it.dataset.large = 'yes';
+    it.style.fontSize = `${parseFloat(fontSize) * 1.5}px`;
+    if (lineHeight !== 'normal') it.style.lineHeight = `${parseFloat(lineHeight) * 1.5}px`;
+  }
+}
+
+async function main() {
+  mkdirSync(out, { recursive: true });
+  const entry = 'test/pictures/page.tsx';
+  const args = ['expo', 'export:embed', '--platform', 'web', '--dev', 'false', '--entry-file', entry, '--bundle-output', bundle];
+  execFileSync('npx', args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, EXPO_NO_TELEMETRY: '1' } });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const browser = await chromium.launch();
+  const problems = [];
+
+  /** Each way starts with a new database, and its pages can run at the same time only with their own server. */
+  async function way(name, { empty = false, ...options }, steps) {
+    db = new DatabaseSync(':memory:');
+    const context = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, reducedMotion: 'reduce', ...options });
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+    page.on('console', (it) => it.type() === 'error' && problems.push(`${name}: ${it.text()}`));
+    await page.goto(`http://127.0.0.1:${server.address().port}/${empty ? '#empty' : ''}`);
+    await page.evaluate(() => document.fonts.ready);
+    const see = {
+      page,
+      tap: async (text) => {
+        await page.getByText(text, { exact: true }).last().click();
+        await page.waitForTimeout(80);
+      },
+      icon: async (label) => {
+        await page.getByLabel(label, { exact: true }).last().click();
+        await page.waitForTimeout(80);
+      },
+      type: (field, text) => page.getByLabel(field, { exact: true }).last().fill(text),
+      picture: async (it) => {
+        await page.waitForTimeout(120);
+        await page.screenshot({ path: join(out, `${name}${it}.png`) });
+      },
+    };
+    try {
+      await steps(see);
+    } catch (e) {
+      problems.push(`${name}: ${e.message}`);
+      await page.screenshot({ path: join(out, `${name}failed.png`) });
+    }
+    await context.close();
+  }
+
+  await way('empty-', { empty: true }, async ({ icon, picture }) => {
+    await picture('today');
+    for (const tab of ['Milestones', 'Evaluate', 'Gym']) {
+      await icon(tab);
+      await picture(tab.toLowerCase());
+    }
+  });
+
+  for (const colorScheme of ['light', 'dark']) {
+    await way(`${colorScheme}-`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
+      await picture('today');
+      await tap('Practice test 1');
+      await picture('task');
+      await tap('Finish and add my result');
+      await type('Your score', '8.5');
+      await picture('result');
+      await tap('Save result');
+      await picture('done');
+      await tap('Keep going');
+      await picture('today-done');
+      await icon('Menu');
+      await picture('menu');
+      await tap('Backup and storage');
+      await picture('backup');
+      await icon('Back');
+      await icon('Level 1');
+      await picture('level');
+      await icon('Close');
+      await icon('Milestones');
+      await picture('projects');
+      await tap('Language course');
+      await picture('project');
+      await icon('Add');
+      await picture('add');
+      await tap('A small step for one project');
+      await picture('task-form');
+      await icon('Date, 5 May 2027');
+      await picture('calendar');
+      await icon('5 May 2027');
+      await tap('Yes, a number');
+      await page.getByText('Save task').scrollIntoViewIfNeeded();
+      await tap('Save task');
+      await picture('task-form-mistake');
+      await icon('Back');
+      await tap('Edit project');
+      await picture('project-form');
+    });
+  }
+
+  await way('large-', { viewport: { width: 360, height: 640 } }, async ({ page, tap, icon, picture }) => {
+    const enlarge = () => page.evaluate(largeText);
+    await enlarge();
+    await picture('today');
+    await icon('Finish Practice test 1');
+    await enlarge();
+    await picture('result');
+    await tap('Not finished yet');
+    await icon('Milestones');
+    await enlarge();
+    await picture('projects');
+    await tap('Language course');
+    await enlarge();
+    await picture('project');
+    await tap('Add task');
+    await enlarge();
+    await picture('task-form');
+  });
+
+  await browser.close();
+  server.close();
+  if (problems.length > 0) {
+    console.error(problems.join('\n'));
+    process.exit(1);
+  }
+}
+
+main();

@@ -1,0 +1,186 @@
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { percentText, plainNumber } from '../core/percent';
+import { isDone, isHabit, type Plan, type Task, XP_TASK } from '../core/plan';
+import { useData, useDesk } from './desk';
+import { Icon, type IconName } from './icons';
+import { Item, Press } from './motion';
+import type { Tab } from './navigation';
+import { Button, CheckBox, Dim, IconButton, Words } from './parts';
+import { doneSheet } from './sheets';
+import { EDGE, projectColour, useColours } from './theme';
+import { longDate, nearDate, words } from './words';
+
+export function TodayScreen() {
+  const { plan, day } = useData();
+  const { open, navigator } = useDesk();
+  const { onSky } = useColours();
+  const today = plan.today(day);
+  const top = today.filter((it) => it.priority);
+  const others = today.filter((it) => !it.priority);
+  const late = plan.notFinished(day);
+  const left = today.filter((it) => !plan.doneRow(it, day)).length;
+  const days = words.days(plan.streak(day));
+  return (
+    <ScrollView contentContainerStyle={styles.page}>
+      <Sky>
+        <View style={styles.row}>
+          <Words kind="h1" colour={onSky} style={styles.grow}>
+            {longDate(day)}
+          </Words>
+          <IconButton icon="menu" label={words.menu} onSky onPress={() => open({ kind: 'menu' })} />
+        </View>
+        <View style={styles.pills}>
+          <Pill text={words.level(plan.level)} onPress={() => open({ kind: 'level' })} />
+          <Pill text={days} icon="fire" label={words.streakLabel(days)} onPress={() => open({ kind: 'level' })} />
+        </View>
+      </Sky>
+      {plan.projects.length === 0 ? (
+        <Empty tab="today">
+          <Button text={words.firstProject} onPress={() => navigator.go({ screen: 'projectForm', id: 0 })} />
+        </Empty>
+      ) : (
+        <>
+          <Section title={words.notFinished} tasks={late} />
+          <Item style={[styles.title, styles.row]}>
+            <Words kind="h3" style={styles.grow}>
+              {words.priorities}
+            </Words>
+            {today.length > 0 && <Dim kind="small">{left > 0 ? words.left(left) : words.allDone}</Dim>}
+          </Item>
+          {top.length === 0 && (
+            <Item style={styles.side}>
+              <Dim>{words.noPriority}</Dim>
+            </Item>
+          )}
+          {top.map((it) => (
+            <TodayTask key={it.id} task={it} />
+          ))}
+          <Section title={others.every(isHabit) ? words.everyDay : words.alsoToday} tasks={others} />
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function Section({ title, tasks }: { title: string; tasks: Task[] }) {
+  if (tasks.length === 0) return null;
+  return [
+    <Item key="title" style={styles.title}>
+      <Words kind="h3">{title}</Words>
+    </Item>,
+    ...tasks.map((it) => <TodayTask key={it.id} task={it} />),
+  ];
+}
+
+/** The top of a screen. The page below it starts with round corners. */
+export function Sky({ children }: { children: ReactNode }) {
+  const c = useColours();
+  const { top } = useSafeAreaInsets();
+  return (
+    <View style={{ backgroundImage: c.sky }}>
+      <View style={[styles.sky, { paddingTop: top + 16 }]}>{children}</View>
+      <View style={[styles.round, { backgroundColor: c.back }]} />
+    </View>
+  );
+}
+
+function Pill({ text, icon, label = text, onPress }: { text: string; icon?: IconName; label?: string; onPress: () => void }) {
+  const c = useColours();
+  return (
+    <Press onPress={onPress} aria-label={label} style={[styles.pill, { backgroundColor: c.pill }]}>
+      {icon && <Icon name={icon} colour={c.onPill} size={19} />}
+      <Words kind="strong" colour={c.onPill}>
+        {text}
+      </Words>
+    </Press>
+  );
+}
+
+function TodayTask({ task }: { task: Task }) {
+  const { plan, day } = useData();
+  const { open, finish } = useDesk();
+  const c = useColours();
+  const project = plan.project(task.projectId);
+  if (!project) return null;
+  const done = plan.doneRow(task, day);
+  const gain = done ? (done.earned ? words.plusPercent(percentText(done.earned)) : words.done) : gainText(plan, task);
+  const openResult = () => done && open(doneSheet(plan, done));
+  return (
+    <Item style={[styles.task, done ? { borderColor: c.line } : { borderColor: c.soft, backgroundColor: c.soft }]}>
+      <Press
+        onPress={() => (done ? openResult() : finish(task.id))}
+        aria-label={done ? words.openResultOf(task.title) : words.finishNamed(task.title)}
+        style={styles.tick}
+      >
+        <CheckBox done={!!done} colour={projectColour(project.colour)} />
+      </Press>
+      <Press smallest={0.985} onPress={() => (done ? openResult() : open({ kind: 'task', taskId: task.id }))} style={styles.taskText}>
+        <View style={styles.grow}>
+          <Words kind="strong" colour={done ? c.dim : c.ink} style={done && styles.crossed}>
+            {task.title}
+          </Words>
+          <Dim kind="small">{underTitle(task, project.name, day)}</Dim>
+        </View>
+        <Dim kind="label">{gain}</Dim>
+      </Press>
+    </Item>
+  );
+}
+
+function underTitle(task: Task, project: string, day: number): string {
+  if (task.result !== null) return words.withResult(project, task.resultName ?? words.result, plainNumber(task.result));
+  if (!isDone(task) && task.date !== null && task.date < day) return words.plannedFor(project, nearDate(task.date, day));
+  if (task.standard !== null) return words.withStandard(project, plainNumber(task.standard));
+  return project;
+}
+
+/** What finishing this task gives, such as "+25%", "+25 or 50%" or "+20 XP". */
+export function gainText(plan: Plan, task: Task): string {
+  const normal = plan.contribution(task);
+  if (task.reached !== null) return words.plusPercentOr(percentText(normal), percentText(task.reached));
+  return normal > 0 ? words.plusPercent(percentText(normal)) : words.plusXp(XP_TASK);
+}
+
+export function Empty({ tab, children }: { tab: Tab; children?: ReactNode }) {
+  const [title, text] = words.empty[tab];
+  return (
+    <View style={styles.empty}>
+      <Words kind="h3" style={styles.centre}>
+        {title}
+      </Words>
+      <Dim style={[styles.centre, styles.emptyText]}>{text}</Dim>
+      {children}
+    </View>
+  );
+}
+
+export function EmptyTab({ tab }: { tab: 'evaluate' | 'gym' }) {
+  const { top } = useSafeAreaInsets();
+  return (
+    <ScrollView contentContainerStyle={{ padding: EDGE, paddingTop: top + EDGE }}>
+      <Words kind="h1">{words.tabs[tab]}</Words>
+      <Empty tab={tab} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { paddingBottom: 28 },
+  grow: { flex: 1, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  side: { paddingHorizontal: EDGE },
+  sky: { paddingHorizontal: EDGE, paddingBottom: 26 },
+  round: { height: 26, borderTopLeftRadius: 26, borderTopRightRadius: 26, marginBottom: -1 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 5 },
+  title: { paddingHorizontal: EDGE, marginTop: 24, marginBottom: 11 },
+  task: { flexDirection: 'row', alignItems: 'center', marginHorizontal: EDGE, marginBottom: 10, minHeight: 66, borderRadius: 18, borderWidth: 1.5 },
+  tick: { width: 56, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
+  taskText: { flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingRight: 13 },
+  crossed: { textDecorationLine: 'line-through' },
+  empty: { paddingHorizontal: EDGE + 8, paddingVertical: 26, gap: 7 },
+  emptyText: { marginBottom: 9 },
+  centre: { textAlign: 'center' },
+});

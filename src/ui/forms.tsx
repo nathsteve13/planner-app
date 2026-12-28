@@ -1,0 +1,250 @@
+import { type ReactNode, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WEEK } from '../core/day';
+import {
+  type Checked, checkProject, checkTask, draftContribution, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
+} from '../core/drafts';
+import { parseNumber, parsePercent, percentText, plainNumber } from '../core/percent';
+import { DateField } from './date-field';
+import { useData, useDesk } from './desk';
+import { Press } from './motion';
+import { Button, Card, Chips, Choice, Dim, Field, IconButton, Label, Mistake, Part, ValueRow, Words } from './parts';
+import { EDGE, PROJECT_COLOURS, useColours } from './theme';
+import { shortDate, weekdayName, words } from './words';
+
+/** A screen with a Back button, a title and a page that scrolls. */
+export function Page({ title, children }: { title: string; children: ReactNode }) {
+  const { navigator } = useDesk();
+  const { top, bottom } = useSafeAreaInsets();
+  return (
+    <View style={[styles.grow, { paddingTop: top }]}>
+      <View style={styles.head}>
+        <IconButton icon="back" label={words.back} onPress={navigator.back} />
+        <Words kind="h2" style={styles.grow}>
+          {title}
+        </Words>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingBottom: bottom + 28 }]}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The mistake of the last try, and how often the user tried. */
+function useTries() {
+  const [{ problem, tries }, set] = useState<{ problem?: Problem; tries: number }>({ tries: 0 });
+  const check = <T,>(checked: Checked<T>, good: (value: T) => void) => {
+    if (checked.problem) set({ problem: checked.problem, tries: tries + 1 });
+    else good(checked.value);
+  };
+  return { check, mistake: <Mistake problem={problem} tries={tries} /> };
+}
+
+export function ProjectForm({ id }: { id: number }) {
+  const { plan, day } = useData();
+  const { store, navigator, open, say } = useDesk();
+  const old = plan.project(id);
+  const [draft, setDraft] = useState(() =>
+    old
+      ? projectDraft(old)
+      : { id: 0, name: '', colour: plan.projects.length % PROJECT_COLOURS.length, start: day, end: day + 60, finishedWhen: '' },
+  );
+  const set = (change: Partial<typeof draft>) => setDraft((now) => ({ ...now, ...change }));
+  const { check, mistake } = useTries();
+  const save = () =>
+    check(checkProject(draft, old), (project) => {
+      const saved = store.saveProject(project);
+      if (old) navigator.back();
+      else navigator.openProject(saved);
+      say(old ? words.projectSaved : words.projectCreated);
+    });
+  return (
+    <Page title={old ? words.editProject : words.newProject}>
+      <Field label={words.name} value={draft.name} hint={words.nameHint} onChange={(name) => set({ name })} />
+      <View style={styles.pair}>
+        <View style={styles.grow}>
+          <DateField label={words.start} value={draft.start} onChange={(start) => set({ start })} />
+        </View>
+        <View style={styles.grow}>
+          <DateField label={words.end} value={draft.end} onChange={(end) => set({ end })} />
+        </View>
+      </View>
+      <Field label={words.finishedWhen} value={draft.finishedWhen} hint={words.finishedWhenHint} onChange={(finishedWhen) => set({ finishedWhen })} />
+      <Dim kind="small" style={styles.tip}>
+        {words.finishedWhenTip}
+      </Dim>
+      <Label>{words.buildingColour}</Label>
+      <ColourChoice selected={draft.colour} onSelect={(colour) => set({ colour })} />
+      {mistake}
+      <Button text={old ? words.saveProject : words.createProject} onPress={save} style={styles.save} />
+      {old && <Button text={words.deleteProject} kind="text" onPress={() => open({ kind: 'delete', projectId: id })} style={styles.under} />}
+    </Page>
+  );
+}
+
+function ColourChoice({ selected, onSelect }: { selected: number; onSelect: (colour: number) => void }) {
+  const { ink } = useColours();
+  return (
+    <View style={styles.colours} role="radiogroup">
+      {PROJECT_COLOURS.map((colour, index) => (
+        <Press
+          key={colour}
+          role="radio"
+          aria-checked={index === selected}
+          aria-label={words.colour(index + 1)}
+          onPress={() => onSelect(index)}
+          style={[styles.colour, { borderColor: index === selected ? ink : 'transparent' }]}
+        >
+          <View style={[styles.swatch, { backgroundColor: colour }]} />
+        </Press>
+      ))}
+    </View>
+  );
+}
+
+export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
+  const { plan, day } = useData();
+  const { store, navigator, say } = useDesk();
+  const old = plan.task(id);
+  const choices = plan.projects.filter((it) => it.confirmedOn === null);
+  const [draft, setDraft] = useState(() => {
+    if (old) return taskDraft(old, day);
+    const first = choices.find((it) => it.start <= day) ?? choices[0];
+    return newTaskDraft({ projectId: projectId || (first?.id ?? 0), date: day });
+  });
+  const set = (change: Partial<TaskDraft>) => setDraft((now) => ({ ...now, ...change }));
+  const { check, mistake } = useTries();
+  const once = !draft.repeats;
+  const share = plan.equalShare(draft.projectId, id);
+  const save = () =>
+    check(checkTask(draft, plan, day), (task) => {
+      store.saveTask(task);
+      navigator.back();
+      say(words.taskSaved);
+    });
+  return (
+    <Page title={old ? words.editTask : words.newTask}>
+      <Field label={words.task} value={draft.title} hint={words.taskHint} onChange={(title) => set({ title })} />
+      {!old && (
+        <>
+          <Label>{words.project}</Label>
+          <Chips
+            names={choices.map((it) => it.name)}
+            isOn={(index) => choices[index].id === draft.projectId}
+            onPress={(index) => set({ projectId: choices[index].id })}
+          />
+          <Label>{words.howOften}</Label>
+          <Choice options={[words.once, words.repeat]} selected={once ? 0 : 1} onSelect={(index) => set({ repeats: index === 1 })} />
+        </>
+      )}
+      <Part show={once}>
+        <DateField label={words.date} value={draft.date} onChange={(date) => set({ date })} />
+      </Part>
+      <Part show={!once}>
+        <Label>{words.daysLabel}</Label>
+        <Chips
+          many
+          names={WEEK.map(weekdayName)}
+          isOn={(index) => draft.days.includes(WEEK[index])}
+          onPress={(index) => set({ days: WEEK.filter((it) => (it === WEEK[index]) !== draft.days.includes(it)) })}
+        />
+      </Part>
+      <Part>
+        <Words kind="h3" style={styles.title}>
+          {words.progress}
+        </Words>
+        <Field
+          label={once ? words.contribution : words.contributionHabit}
+          value={draft.contribution}
+          hint={once ? words.contributionHint(percentText(share)) : words.contributionHabitHint}
+          number
+          onChange={(contribution) => set({ contribution })}
+        />
+      </Part>
+      <Part show={once}>
+        <Label>{words.hasResult}</Label>
+        <Choice options={[words.no, words.yesNumber]} selected={draft.hasResult ? 1 : 0} onSelect={(index) => set({ hasResult: index === 1 })} />
+      </Part>
+      <Part show={once && draft.hasResult}>
+        <Field label={words.whatMeasure} value={draft.resultName} hint={words.whatMeasureHint} onChange={(resultName) => set({ resultName })} />
+        <View style={styles.pair}>
+          <View style={styles.grow}>
+            <Field label={words.myStandard} value={draft.standard} hint="7" number onChange={(standard) => set({ standard })} />
+          </View>
+          <View style={styles.grow}>
+            <Field label={words.ifReached} value={draft.reached} hint="50" number onChange={(reached) => set({ reached })} />
+          </View>
+        </View>
+      </Part>
+      <Part>
+        <Preview draft={draft} />
+      </Part>
+      <Part show={once}>
+        <Label>{words.priority}</Label>
+        <Choice options={[words.normal, words.top3]} selected={draft.priority ? 1 : 0} onSelect={(index) => set({ priority: index === 1 })} />
+      </Part>
+      {mistake}
+      <Part>
+        <Button text={words.saveTask} onPress={save} style={styles.save} />
+        {old && (
+          <Button
+            text={words.deleteTask}
+            kind="text"
+            onPress={() => {
+              store.deleteTask(old);
+              navigator.back();
+              say(words.taskDeleted, () => store.bringBackTask(old));
+            }}
+            style={styles.under}
+          />
+        )}
+      </Part>
+    </Page>
+  );
+}
+
+/** Says in words what the numbers of the form mean. */
+function Preview({ draft }: { draft: TaskDraft }) {
+  const { plan, day } = useData();
+  const project = plan.project(draft.projectId);
+  if (!project) return null;
+  const part = draftContribution(draft, plan.equalShare(draft.projectId, draft.id));
+  const standard = parseNumber(draft.standard);
+  const reached = parsePercent(draft.reached);
+  const text = () => {
+    if (part === null) return words.previewNotNumber;
+    if (draft.repeats) {
+      const times = plannedTimesOf(draft, plan, project, day);
+      if (part === 0 || times === 0) return words.previewHabitXp;
+      return words.previewHabit(times, shortDate(project.end, day), percentText(part / times), project.name);
+    }
+    if (!draft.hasResult) return words.previewOnce(percentText(part), project.name);
+    if (standard === null || reached === null) return words.previewMissing;
+    const name = draft.resultName.trim() || words.result;
+    return (
+      <>
+        <ValueRow first name={words.below(name, plainNumber(standard))} value={words.plusPercent(percentText(part))} />
+        <ValueRow name={words.orHigher(name, plainNumber(standard))} value={words.plusPercent(percentText(reached))} />
+      </>
+    );
+  };
+  const shown = text();
+  return <Card style={styles.preview}>{typeof shown === 'string' ? <Words>{shown}</Words> : shown}</Card>;
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1, minWidth: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 8, paddingRight: EDGE, paddingTop: 10, paddingBottom: 4 },
+  page: { paddingHorizontal: EDGE },
+  pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  tip: { marginTop: 6 },
+  title: { marginTop: 26 },
+  preview: { marginTop: 14 },
+  save: { marginTop: 20 },
+  under: { marginTop: 8 },
+  colours: { flexDirection: 'row' },
+  colour: { flex: 1, height: 44, borderWidth: 3, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: 26, height: 26, borderRadius: 8 },
+});
