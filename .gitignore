@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+# Never commit real data or the real signing key
+*.keystore
+release*.jks
+*.planner-backup
+/private/

@@ -1,0 +1,37 @@
+# Animations
+
+Every action in the app has an animation. `design/planner-design.html` shows all of them, and `design/source/motion.js` holds the exact times and curves.
+
+## Rules
+
+1. An animation shows where something came from, or what changed. It is never only decoration.
+2. The user never waits. A tap during an animation works at once, and the data is saved before the animation starts.
+3. Moving to another screen takes at most 0.4 seconds. A reward may take longer, because the user can close it at any time.
+4. When Android's *Remove animations* is on, nothing moves and everything shows its final state.
+5. A new action is not finished until it has a row in this table.
+
+## Every action
+
+| Action | What moves |
+| --- | --- |
+| Change tab | The screen slides toward the side of the new tab. The marker slides under the icon, and each icon has its own small move. |
+| Open or go back | The new screen comes from the right. Going back reverses it. |
+| Open a milestone | The view zooms in, and the buildings grow one after another. |
+| Open or close a sheet | It slides up or down, and its lines follow. It can be pulled down to close. The + turns into a cross in the Add sheet. |
+| Press a button | It gets a little smaller under the finger. |
+| Finish a task | The check draws itself, a block flies to its building, then the block drops in and the numbers and bars count up. |
+| New level | The level number turns into place, with confetti. |
+| Create a project | A crane rises, brings the first stone, and the outline of the building grows. |
+| Confirm a project | The lights turn on floor by floor, the flag goes up, then confetti. |
+| Add, drop, move or delete an item | A new item pops in. A removed item leaves, and the others close the gap. |
+| Change the mood | The switch slides and the sky changes colour slowly. |
+| Change a choice or a number | The marker slides. A higher number comes from below, a lower one from above. |
+| Finish a set | The check draws itself with small sparks. A new best pops in. |
+| Finish a gym session | The body turns to each trained muscle. The muscle swells, glows and takes its new colour. |
+| Muscle level up | The muscle glows gold with sparks, and its new level appears. |
+| Open the gym | The body turns to the front, and its colours fill in. |
+| Search or filter notes | Results slide to their new place. |
+| Mark a note as improved | Small sparks from the button. |
+| Next day | Night passes with the moon, then the new day arrives. |
+| Something is missing in a form | The message shakes once. |
+| Undo | The check and the numbers go back. |
