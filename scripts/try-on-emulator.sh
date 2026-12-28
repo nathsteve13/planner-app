@@ -32,22 +32,10 @@ timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" !
     echo "FAILED: the simulated phone did not start in 5 minutes." >&2
     exit 1
 }
-# A slow simulated phone shows "System UI isn't responding" over our app. The end of this script still finds our own crashes.
-adb shell settings put global hide_error_dialogs 1
 adb install "$apk"
 adb logcat -c
 adb shell am start -W -n "$id/.MainActivity"
-sleep 4
-adb exec-out screencap -p >shots/today.png
-
 read -r width height < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr 'x' ' ')
-for tab in "milestones 30" "evaluate 70" "gym 90"; do
-    set -- $tab
-    adb shell input tap $((width * $2 / 100)) $((height * 93 / 100))
-    sleep 1
-    adb exec-out screencap -p >"shots/$1.png"
-done
-
 # Prints the middle of the last thing on the screen with this text or label. With "field", only a text field counts.
 find_on_screen() {
     adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || return 1
@@ -68,6 +56,8 @@ print((left + right) // 2, (top + bottom) // 2)
 wait_for() {
     for _ in 1 2 3 4 5 6 7 8; do
         if place=$(find_on_screen "$@"); then return; fi
+        # Android may ask if a slow part of the simulated phone should go on. Our own app must never be slow: see the end.
+        if button=$(find_on_screen Wait); then adb shell input tap $button; fi
         sleep 1
     done
     adb exec-out screencap -p >shots/failed.png
@@ -104,6 +94,15 @@ scroll_and_tap() {
     done
     tap "$1"
 }
+
+wait_for Today
+adb exec-out screencap -p >shots/today.png
+for tab in "milestones 30" "evaluate 70" "gym 90"; do
+    set -- $tab
+    adb shell input tap $((width * $2 / 100)) $((height * 93 / 100))
+    sleep 1
+    adb exec-out screencap -p >"shots/$1.png"
+done
 
 tap Today
 tap "Create my first project"
