@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "app.planner"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Placeholder. The real ID must be chosen before the first real release (step 2),

@@ -2,7 +2,7 @@ package app.planner
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +13,7 @@ import app.planner.ui.PlannerTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDateTime
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,9 +57,12 @@ class PlannerAppTest {
     fun `back returns to Today first and then leaves the app`() {
         show()
         rule.onNodeWithText("Gym").performClick()
+        rule.onNodeWithText("No routine yet").assertIsDisplayed()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithText("Your city starts here").assertIsDisplayed()
         assertFalse(rule.activity.isFinishing)
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertTrue(rule.activity.isFinishing)
     }
 
     @Test
