@@ -71,6 +71,7 @@ wait_for() {
 
 tap() {
     wait_for "$@"
+    echo "Tap \"$1\" at $place"
     adb shell input tap $place
     sleep 1
 }
@@ -101,10 +102,11 @@ type_in() {
     fi
 }
 
-# Moves a long form up until this button is on the screen, then taps it.
+# Moves a long form up until this button is on the screen, then taps it. On newer Android versions the form
+# also goes on behind the Home button, so the button must be above that.
 scroll_and_tap() {
     for _ in 1 2 3 4 5; do
-        if find_on_screen "$1" >/dev/null; then break; fi
+        if place=$(find_on_screen "$1") && ((${place#* } < height * 90 / 100)); then break; fi
         adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 35 / 100)) 400
         sleep 1
     done
