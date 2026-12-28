@@ -32,6 +32,8 @@ timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" !
     echo "FAILED: the simulated phone did not start in 5 minutes." >&2
     exit 1
 }
+# A slow simulated phone shows "System UI isn't responding" over our app. The end of this script still finds our own crashes.
+adb shell settings put global hide_error_dialogs 1
 adb install "$apk"
 adb logcat -c
 adb shell am start -W -n "$id/.MainActivity"
@@ -54,8 +56,11 @@ import re, sys, xml.etree.ElementTree as tree
 name, kind = sys.argv[1], sys.argv[2]
 found = [n for n in tree.parse(sys.stdin).iter("node")
          if name in (n.get("text"), n.get("content-desc")) and (kind != "field" or n.get("class", "").endswith("EditText"))]
-if not found: sys.exit(1)
-left, top, right, bottom = map(int, re.findall(r"\d+", found[-1].get("bounds")))
+places = [list(map(int, re.findall(r"-?\d+", n.get("bounds")))) for n in found]
+# A part behind the keyboard or below the end of the screen has no height.
+places = [it for it in places if it[2] > it[0] and it[3] - it[1] > 20]
+if not places: sys.exit(1)
+left, top, right, bottom = places[-1]
 print((left + right) // 2, (top + bottom) // 2)
 ' "$1" "${2:-any}"
 }
@@ -83,16 +88,31 @@ type_in() {
     # A space is written as %s.
     adb shell input text "${2// /%s}"
     sleep 1
+    # Back closes the keyboard, but without a keyboard it would close the form.
+    if adb shell dumpsys input_method | grep -q "mInputShown=true"; then
+        adb shell input keyevent BACK
+        sleep 1
+    fi
+}
+
+# Moves a long form up until this button is on the screen, then taps it.
+scroll_and_tap() {
+    for _ in 1 2 3 4 5; do
+        if find_on_screen "$1" >/dev/null; then break; fi
+        adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 35 / 100)) 400
+        sleep 1
+    done
+    tap "$1"
 }
 
 tap Today
 tap "Create my first project"
 type_in "Name" "Learn to cook"
 type_in "Finished when" "I can cook 10 meals"
-tap "Create project"
+scroll_and_tap "Create project"
 tap "Add task"
 type_in "Task" "Cook soup"
-tap "Save task"
+scroll_and_tap "Save task"
 wait_for "Task saved"
 tap Today
 tap "Finish Cook soup"
@@ -104,7 +124,7 @@ adb shell am start -W -n "$id/.MainActivity"
 wait_for "Open the result of Cook soup"
 adb exec-out screencap -p >shots/started-again.png
 
-if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id"; then
+if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id" || adb logcat -d | grep "ANR in $id"; then
     adb logcat -d -b crash
     echo "FAILED: the app crashed." >&2
     exit 1
