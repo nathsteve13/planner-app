@@ -154,7 +154,7 @@ tap "Home screen widget"
 tap Wide
 sleep 2
 adb exec-out screencap -p >shots/add-widget.png
-tap_first "Add to home screen" "Add automatically" "ADD AUTOMATICALLY"
+tap_first "Add to home screen" "ADD TO HOME SCREEN" "Add automatically" "ADD AUTOMATICALLY"
 sleep 2
 adb shell input keyevent HOME
 for _ in 1 2 3 4 5; do
