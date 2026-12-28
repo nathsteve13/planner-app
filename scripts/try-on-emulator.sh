@@ -37,6 +37,7 @@ adb install "$apk"
 adb logcat -c
 adb shell am start -W -n "$id/.MainActivity"
 read -r width height < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr 'x' ' ')
+
 # Prints the middle of the last thing on the screen with this text or label. With "field", only a text field counts.
 find_on_screen() {
     adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || return 1
@@ -127,7 +128,8 @@ scroll_and_tap "Create project"
 tap "Add task"
 type_in "Task" "Cook soup"
 scroll_and_tap "Save task"
-wait_for "Task saved"
+# The message "Task saved" goes away after 4 seconds, which can be too short here. The list keeps the task.
+wait_for "0 of 1 tasks done"
 tap Today
 tap "Finish Cook soup"
 wait_for "See the finished project"
