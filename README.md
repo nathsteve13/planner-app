@@ -2,7 +2,7 @@
 
 A free Android planner that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
 
-**Status:** step 0 of 7. The app opens and shows its tabs, but you cannot add anything yet.
+**Status:** step 1 of 7. You can plan projects, tasks and habits, finish them for progress and XP, and export or restore a backup. Milestones, notes, the gym and the 3D city come in later steps.
 
 ## Try the design
 
@@ -23,7 +23,7 @@ scripts/check-apk.sh app/build/outputs/apk/trial/app-trial.apk
 
 | Folder | What is inside |
 | --- | --- |
-| `app` | Screens, theme and tabs |
+| `app` | Screens, database and backup |
 | `core` | Rules of the game, without Android code |
 | `design` | The playable design and its source |
 | `docs` | Rules and decisions |

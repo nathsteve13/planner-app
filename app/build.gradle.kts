@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -15,8 +16,8 @@ android {
         applicationId = "app.planner"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.1.0"
     }
 
     signingConfigs {
@@ -71,12 +72,19 @@ android {
     }
 }
 
+// The shape of each database version is kept in the repository, so an update can be tested with old data.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.compose)
+    implementation(libs.androidx.room)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
 

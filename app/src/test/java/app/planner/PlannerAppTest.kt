@@ -1,40 +1,17 @@
 package app.planner
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import app.planner.ui.PlannerApp
-import app.planner.ui.PlannerTheme
-import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDateTime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w390dp-h844dp-xhdpi")
-class PlannerAppTest {
-    @get:Rule
-    val rule = createAndroidComposeRule<ComponentActivity>()
-
-    private val lateNight = { LocalDateTime.of(2027, 5, 6, 0, 30) }
-
-    private fun show(dark: Boolean = false) = rule.setContent { PlannerTheme(dark) { PlannerApp(lateNight) } }
-
-    private fun picture(name: String) = rule.onRoot().captureRoboImage("build/screens/$name.png")
-
+class PlannerAppTest : AppTest() {
     @Test
     fun `after midnight Today still shows the day that is ending`() {
+        now = today.plusDays(1).atTime(0, 30)
         show()
         rule.onNodeWithText("Wednesday,\n5 May").assertIsDisplayed()
     }
@@ -43,7 +20,7 @@ class PlannerAppTest {
     fun `every tab opens`() {
         show()
         for ((tab, message) in listOf(
-            "Milestones" to "No milestones yet",
+            "Milestones" to "No projects yet",
             "Evaluate" to "No notes here",
             "Gym" to "No routine yet",
             "Today" to "Your city starts here",
@@ -56,50 +33,32 @@ class PlannerAppTest {
     @Test
     fun `back returns to Today first and then leaves the app`() {
         show()
-        rule.onNodeWithText("Gym").performClick()
+        tap("Gym")
         rule.onNodeWithText("No routine yet").assertIsDisplayed()
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        back()
         rule.onNodeWithText("Your city starts here").assertIsDisplayed()
         assertFalse(rule.activity.isFinishing)
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        back()
         assertTrue(rule.activity.isFinishing)
     }
 
     @Test
-    fun `the open tab is kept when Android restarts the screen`() {
+    fun `a half-written form is kept when Android restarts the screen`() {
         val restoration = StateRestorationTester(rule)
-        restoration.setContent { PlannerTheme { PlannerApp(lateNight) } }
-        rule.onNodeWithText("Evaluate").performClick()
+        restoration.setContent { App() }
+        tap("Create my first project")
+        type("Name", "Paint the garden")
         restoration.emulateSavedInstanceStateRestore()
-        rule.onNodeWithText("No notes here").assertIsDisplayed()
+        waitFor("Paint the garden")
     }
 
     @Test
-    fun `add says when it will work`() {
+    fun `a closed form starts empty the next time`() {
         show()
-        rule.onNodeWithContentDescription("Add").performClick()
-        rule.onNodeWithText("You can add projects and tasks in the next version.").assertIsDisplayed()
-    }
-
-    @Test
-    fun `pictures in light`() {
-        show()
-        picture("today-light")
-        rule.onNodeWithText("Gym").performClick()
-        picture("gym-light")
-    }
-
-    @Test
-    fun `pictures in dark`() {
-        show(dark = true)
-        picture("today-dark")
-    }
-
-    @Test
-    @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun `pictures on a small phone with large text`() {
-        RuntimeEnvironment.setFontScale(1.5f)
-        show()
-        picture("today-large-text")
+        tap("Create my first project")
+        type("Name", "Paint the garden")
+        back()
+        tap("Create my first project")
+        waitUntilGone("Paint the garden")
     }
 }

@@ -2,19 +2,214 @@
 <resources>
     <string name="app_name">Planner</string>
 
+    <!-- Tabs and general words -->
     <string name="tab_today">Today</string>
     <string name="tab_milestones">Milestones</string>
     <string name="tab_evaluate">Evaluate</string>
     <string name="tab_gym">Gym</string>
     <string name="add">Add</string>
-    <string name="add_not_ready">You can add projects and tasks in the next version.</string>
+    <string name="back">Back</string>
+    <string name="menu">Menu</string>
+    <string name="cancel">Cancel</string>
+    <string name="choose">Choose</string>
+    <string name="undo">Undo</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="every_day">Every day</string>
+    <string name="percent">%1$s%%</string>
+    <string name="plus_percent">+%1$s%%</string>
+    <string name="plus_percent_or">+%1$s or %2$s%%</string>
+    <string name="plus_xp">+%1$d XP</string>
+    <string name="percent_change">%1$s%% to</string>
 
+    <!-- Empty screens -->
     <string name="today_empty_title">Your city starts here</string>
     <string name="today_empty_text">Every goal becomes a building. Every finished task makes it taller.</string>
-    <string name="milestones_empty_title">No milestones yet</string>
-    <string name="milestones_empty_text">A milestone is a big step. It holds a few projects.</string>
+    <string name="first_project">Create my first project</string>
+    <string name="milestones_empty_title">No projects yet</string>
+    <string name="milestones_empty_text">A project is a goal with a result that you can check. Milestones come in the next version.</string>
     <string name="evaluate_empty_title">No notes here</string>
-    <string name="evaluate_empty_text">Write one honest line about today.</string>
+    <string name="evaluate_empty_text">Notes come in a later version.</string>
     <string name="gym_empty_title">No routine yet</string>
-    <string name="gym_empty_text">Add your training days and exercises. The body fills with colour as you train.</string>
+    <string name="gym_empty_text">Your routine and the 3D body come in a later version.</string>
+
+    <!-- Today -->
+    <string name="level">Level %1$d</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="streak_label">Streak: %1$s</string>
+    <string name="priorities">Priorities</string>
+    <string name="tasks_left">%1$d left</string>
+    <string name="all_done">All done</string>
+    <string name="no_priority">No priority today. Pick one with the + button.</string>
+    <string name="also_today">Also today</string>
+    <string name="not_finished">Not finished</string>
+    <string name="planned_for">%1$s, planned for %2$s</string>
+    <string name="finish_named">Finish %1$s</string>
+    <string name="open_result_of">Open the result of %1$s</string>
+    <string name="done">Done</string>
+    <string name="with_standard">%1$s, standard %2$s</string>
+    <string name="with_result">%1$s, %2$s %3$s</string>
+    <string name="default_result">Result</string>
+    <string name="default_result_small">result</string>
+
+    <!-- Projects -->
+    <string name="projects">Projects</string>
+    <string name="add_project">Add project</string>
+    <string name="until">Until %1$s</string>
+    <string name="starts">Starts %1$s</string>
+    <string name="late">Late</string>
+    <string name="result_confirmed">Result confirmed</string>
+    <string name="deleted_projects">Deleted projects</string>
+    <string name="deleted_left">Its texts are erased after %1$s</string>
+    <string name="bring_back">Bring back</string>
+    <string name="tasks_done">%1$d of %2$d tasks done</string>
+    <string name="finished_when">Finished when</string>
+    <string name="finished_when_help">At 100% the app asks if this is true.</string>
+    <string name="full_question">You reached 100%. Is the final result true?</string>
+    <string name="yes_true">Yes, it is true</string>
+    <string name="not_yet">Not yet, add a task</string>
+    <string name="tasks">Tasks</string>
+    <string name="no_open_tasks">No open tasks.</string>
+    <string name="add_up">Your tasks add up to %1$s%%. Add %2$s%% more, so the project can reach 100%%.</string>
+    <string name="add_task">Add task</string>
+    <string name="finished">Finished</string>
+    <string name="finished_result">%1$s, %2$s %3$s, standard %4$s</string>
+    <string name="project_complete">%1$s is complete</string>
+    <string name="project_complete_text">%1$s. You get 100 XP.</string>
+    <string name="back_to_today">Back to today</string>
+
+    <!-- Project form -->
+    <string name="new_project">New project</string>
+    <string name="edit_project">Edit project</string>
+    <string name="name">Name</string>
+    <string name="name_hint">Learn to cook</string>
+    <string name="start">Start</string>
+    <string name="end">End</string>
+    <string name="finished_when_hint">I can cook 10 meals</string>
+    <string name="finished_when_tip">Write a result you can check with yes or no.</string>
+    <string name="building_colour">Building colour</string>
+    <string name="colour_number">Colour %1$d</string>
+    <string name="create_project">Create project</string>
+    <string name="save_project">Save project</string>
+    <string name="project_created">Project created. Add the first task.</string>
+    <string name="project_saved">Project saved</string>
+    <string name="delete_project">Delete project</string>
+    <string name="delete_project_title">Delete %1$s?</string>
+    <string name="delete_project_text">You can bring it back for 30 days. You keep your XP and your streak.</string>
+    <string name="keep_it">Keep it</string>
+    <string name="project_deleted">Project deleted</string>
+
+    <!-- Task form -->
+    <string name="new_task">New task</string>
+    <string name="edit_task">Edit task</string>
+    <string name="task">Task</string>
+    <string name="task_hint">Practice test 1</string>
+    <string name="project">Project</string>
+    <string name="how_often">How often</string>
+    <string name="once">Once</string>
+    <string name="repeat">Repeat</string>
+    <string name="days_label">Days</string>
+    <string name="date">Date</string>
+    <string name="progress">Progress</string>
+    <string name="contribution">Contribution to the project, in %</string>
+    <string name="contribution_habit">Contribution of the whole habit, in %</string>
+    <string name="contribution_hint">Equal share: %1$s</string>
+    <string name="contribution_habit_hint">0, XP only</string>
+    <string name="has_result">Does this task have a result?</string>
+    <string name="no">No</string>
+    <string name="yes_number">Yes, a number</string>
+    <string name="what_measure">What do you measure?</string>
+    <string name="what_measure_hint">Score</string>
+    <string name="my_standard">My standard</string>
+    <string name="if_reached">If I reach it, in %</string>
+    <string name="priority">Priority</string>
+    <string name="normal">Normal</string>
+    <string name="top_3">One of my top 3</string>
+    <string name="save_task">Save task</string>
+    <string name="task_saved">Task saved</string>
+    <string name="delete_task">Delete task</string>
+    <string name="task_deleted">Task deleted</string>
+    <string name="preview_once">Finishing it adds %1$s%% to %2$s.</string>
+    <string name="preview_below">%1$s below %2$s</string>
+    <string name="preview_reached">%1$s %2$s or higher</string>
+    <string name="preview_missing">Fill in your standard, and how much a good result adds.</string>
+    <string name="preview_not_number">Write the contribution as a number.</string>
+    <plurals name="preview_habit">
+        <item quantity="one">%1$d time until %2$s. It adds %3$s%% to %4$s.</item>
+        <item quantity="other">%1$d times until %2$s. Each time adds %3$s%% to %4$s.</item>
+    </plurals>
+    <string name="preview_habit_xp">This habit gives XP. It does not change the project %.</string>
+
+    <!-- Mistakes in forms -->
+    <string name="problem_no_name">Give the project a name.</string>
+    <string name="problem_end_before_start">The end must be after the start.</string>
+    <string name="problem_no_finished_when">Write the result that finishes it.</string>
+    <string name="problem_no_title">Write what the task is.</string>
+    <string name="problem_no_project">Choose a project.</string>
+    <string name="problem_bad_contribution">The contribution must be a number from 0 to 100.</string>
+    <string name="problem_no_days">Choose at least one day.</string>
+    <string name="problem_past_date">Choose today or a later date.</string>
+    <string name="problem_too_many_priorities">That day already has 3 priorities. Choose Normal or another day.</string>
+    <string name="problem_bad_standard">Write your standard as a number.</string>
+    <string name="problem_bad_reached">Write how much a good result adds, from 0 to 100.</string>
+    <string name="problem_bad_result">Write your result as a number.</string>
+
+    <!-- Sheets -->
+    <string name="add_task_text">A small step for one project</string>
+    <string name="add_project_text">A goal with tasks and a result</string>
+    <string name="your_result">Your %1$s</string>
+    <string name="save_result">Save result</string>
+    <string name="not_finished_yet">Not finished yet</string>
+    <string name="keep_going">Keep going</string>
+    <string name="see_finished_project">See the finished project</string>
+    <string name="change_result">Change the result</string>
+    <string name="undo_finish">Undo, I didn\'t finish it</string>
+    <string name="undone">Undone</string>
+    <string name="result_reached">You reached your standard of %1$s, so this counts more.</string>
+    <string name="result_below">Your standard is %1$s. You still get the normal %2$s%%.</string>
+    <string name="new_level">New level</string>
+    <string name="new_level_text">Your finished work took you to level %1$d.</string>
+    <string name="finish_now">Finish it now</string>
+    <string name="finish_with_result">Finish and add my result</string>
+    <string name="open_project">Open project</string>
+    <string name="not_today">Not planned for today.</string>
+    <string name="finishing_adds">Finishing it adds</string>
+    <string name="each_time_adds">Each time adds</string>
+    <string name="whole_habit">The whole habit</string>
+    <string name="habit_of">%1$s%% of %2$s%%</string>
+    <string name="xp_to_level">%1$d of %2$d XP to level %3$d</string>
+    <string name="streak">Streak</string>
+    <string name="xp_task">A finished task</string>
+    <string name="xp_standard">A result that reaches your standard</string>
+    <string name="xp_project">A confirmed project</string>
+    <string name="xp_amount">%1$d XP</string>
+    <string name="level_help">One empty day is safe. Two in a row end the streak. XP and levels never go down.</string>
+
+    <!-- Backup -->
+    <string name="backup">Backup and storage</string>
+    <string name="backup_text">Export and restore</string>
+    <string name="data_used">used by your data. The limit is 5 MB.</string>
+    <string name="megabytes">%1$s MB</string>
+    <string name="last_export">Last export</string>
+    <string name="never">Never</string>
+    <string name="internet">Internet</string>
+    <string name="never_used">Never used</string>
+    <string name="export_now">Export now</string>
+    <string name="restore_file">Restore from a file</string>
+    <string name="backup_help">The export is your only copy if you lose the phone. It is not encrypted, so keep it in a safe place.</string>
+    <string name="exported">Exported</string>
+    <string name="export_failed">The file could not be saved. Your data is still safe in the app. Try another place.</string>
+    <string name="bad_backup">This file is not a backup of this app, or it is damaged. Nothing changed.</string>
+    <string name="newer_backup">This backup is from a newer version. Update the app first. Nothing changed.</string>
+    <string name="restore_title">Restore this backup?</string>
+    <string name="restore_text">It replaces everything that is in the app now.</string>
+    <string name="made_on">Made on</string>
+    <string name="restore_now">Replace and restore</string>
+    <string name="export_first">Export my data first</string>
+    <string name="restored">Backup restored</string>
+    <string name="version">Version %1$s</string>
 </resources>
