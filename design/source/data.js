@@ -42,7 +42,7 @@ function sample(){const S=emptyState();
  S.notes=[[0,'I lost 20 minutes on my phone before I started.','Study',5],[-1,'I spoke too fast. Pause after each point.','Work',0],[-2,'I still mix up "ser" and "estar".','Spanish',6],[-4,'Shoulder press felt weak after the bench. Rest 3 minutes.','Gym',13],[-3,'I went to bed late and the next day was heavy.','Myself',0],[-14,'I focus better when the phone is in another room.','Study',5,1],[-20,'Reading out loud helps me remember new words.','Spanish',6,1],[-27,'I checked my phone 5 times in one session.','Study',5]].map((x,i)=>({id:i+1,d:x[0],t:x[1],c:x[2],p:x[3],ok:!!x[4]}));
  S.routine=[{n:'Day A',wd:3,ex:[['bench',4,8],['row',4,8],['press',3,10],['push',3,12]]},{n:'Day B',wd:4,ex:[['squat',4,8],['rdl',3,10],['lunge',3,10],['calf',3,15]]},{n:'Day C',wd:6,ex:[['pulldown',4,10],['pushup',3,12],['curl',3,12],['plank',3,40]]}];
  for(const k in EX){const w=k=='bench'?47.5:EX[k].w,r={plank:40,pushup:14}[k]||8;S.last[k]=[w,r];S.best[k]=[w,r]}
- S.mus={chest:158,deltoids:109,biceps:92,triceps:88,forearm:30,abs:28,trapezius:64,'upper-back':150,'lower-back':31,gluteal:47,quadriceps:70,hamstring:45,calves:15};
+ S.mus={chest:177,deltoids:109,biceps:92,triceps:88,forearm:30,abs:28,trapezius:64,'upper-back':150,'lower-back':31,gluteal:47,quadriceps:70,hamstring:45,calves:15};
  S.sessions=[-4,-6,-7,-11,-13,-14,-18].map((d,i)=>({d,n:['Day C','Day B','Day A'][i%3]}));
  for(let i=-6;i<0;i++){S.log.push({task:4,day:i,p:6,add:0,xp:20});if([1,2,3,4,6].includes(wd(i)))S.log.push({task:1,day:i,p:5,add:.5,xp:20})}
  return S}

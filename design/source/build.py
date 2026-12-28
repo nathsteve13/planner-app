@@ -7,10 +7,10 @@ h='''<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=Unbounded:wght@600&display=swap">
 <style>
 '''+rd('style.css')+'''</style></head><body>
-<div id="app"><main id="view"></main><nav id="tabs" aria-label="Main"></nav><div id="shade"><div id="sheet" role="dialog" aria-modal="true" tabindex="-1" style="outline:0"></div></div><div id="toast" role="status"></div></div>
+<div id="app"><main id="view"></main><nav id="tabs" aria-label="Main"></nav><div id="shade"><div id="sheet" role="dialog" aria-modal="true" tabindex="-1" style="outline:0"></div></div><div id="toast" role="status"></div><div id="fx" aria-hidden="true"></div></div>
 <script>
 // 3D body: BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International. Changed: reduced, joined and coloured.
-'''+rd('model.js')+rd('body3d.js')+''''''+rd('data.js')+rd('scene.js')+rd('figs.js')+'''
-document.getElementById('tabs').innerHTML=[['today','Today'],['plan','Milestones'],0,['notes','Evaluate'],['gym','Gym']].map(x=>x?`<button class="t" data-a="tab" data-v="${x[0]}">${I[x[0]=='notes'?'note':x[0]]}${x[1]}</button>`:`<button class="plus" data-a="plus" aria-label="Add">${I.plus}</button>`).join('');
+'''+rd('model.js')+rd('body3d.js')+''''''+rd('data.js')+rd('scene.js')+rd('figs.js')+rd('motion.js')+'''
+document.getElementById('tabs').innerHTML='<i id="ind"></i>'+[['today','Today'],['plan','Milestones'],0,['notes','Evaluate'],['gym','Gym']].map(x=>x?`<button class="t" data-a="tab" data-v="${x[0]}">${I[x[0]=='notes'?'note':x[0]]}${x[1]}</button>`:`<button class="plus" data-a="plus" aria-label="Add">${I.plus}</button>`).join('');
 '''+rd('app.js')+'''</script></body></html>'''
 open('index.html','w').write(h);print(len(h))

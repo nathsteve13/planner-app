@@ -4,6 +4,7 @@ An offline Android planner that works like a game. Kotlin, Jetpack Compose, mini
 
 - Product rules: `docs/rules.md`. Follow them exactly.
 - Design: `design/planner-design.html` is the agreed design. Colours and sizes are in `design/source/style.css`. Use the `match-the-design` skill for every new screen.
+- Animations: every user action has one. `docs/animations.md` lists them, with the rules.
 
 ## Commands
 
