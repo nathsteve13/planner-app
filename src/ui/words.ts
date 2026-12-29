@@ -26,13 +26,29 @@ export const words = {
 
   level: (level: number) => `Level ${level}`,
   streakLabel: (days: string) => `Streak: ${days}`,
-  priorities: 'Priorities',
+  picked: 'Picked for today',
+  tiers: ['Must', 'Should', 'Could'],
   left: (count: number) => `${count} left`,
   allDone: 'All done',
-  noPriority: 'No priority today. Pick one with the + button.',
-  alsoToday: 'Also today',
-  notFinished: 'Not finished',
-  plannedFor: (project: string, date: string) => `${project}, planned for ${date}`,
+  nothingPicked: 'Nothing is picked yet.',
+  pickToday: 'Pick for today',
+  pickTomorrow: 'Pick for tomorrow',
+  pickedTomorrow: (count: number) => `${count} picked for tomorrow`,
+  forgotten: 'Waiting in your list',
+  dueSoon: (count: number) => `${count === 1 ? '1 task is' : `${count} tasks are`} late or due soon`,
+  notFinished: (count: number) => `${count === 1 ? '1 task was' : `${count} tasks were`} not finished`,
+  due: (date: string) => `due ${date}`,
+  wasDue: (date: string) => `late, was due ${date}`,
+  noDue: 'no due date',
+
+  pickTitle: 'Pick your tasks',
+  pickHelp: 'Tap what you will do. Habits come by themselves.',
+  allProjects: 'All',
+  nothingToPick: 'No open tasks here. Add tasks to a project first.',
+  pickedCount: (count: number, date: string) => (count === 1 ? `1 task for ${date}` : `${count} tasks for ${date}`),
+  ready: 'Ready',
+  notFinishedOn: (date: string) => `not finished ${date}`,
+  alreadyFor: (date: string) => `picked for ${date}`,
   finishNamed: (task: string) => `Finish ${task}`,
   widget: 'Home screen widget',
   widgetText: "See and finish today's tasks without opening the app",
@@ -44,7 +60,7 @@ export const words = {
   widgetByHand: 'Hold an empty place on your home screen, then choose Widgets and Planner.',
   widgetDone: (task: string) => `${task}, done`,
   widgetLabel: (done: number, all: number) => `Planner: ${done} of ${all} tasks done today`,
-  widgetEmpty: 'Nothing is planned for today. Tap to add a task.',
+  widgetEmpty: 'Nothing is picked for today. Tap to pick your tasks.',
   openResultOf: (task: string) => `Open the result of ${task}`,
   done: 'Done',
   withStandard: (project: string, standard: string) => `${project}, standard ${standard}`,
@@ -108,7 +124,9 @@ export const words = {
   once: 'Once',
   repeat: 'Repeat',
   daysLabel: 'Days',
-  date: 'Date',
+  dueDate: 'Due date',
+  doIt: 'When will you do it?',
+  inList: 'Not picked',
   progress: 'Progress',
   contribution: 'Contribution to the project, in %',
   contributionHabit: 'Contribution of the whole habit, in %',
@@ -121,9 +139,7 @@ export const words = {
   whatMeasureHint: 'Score',
   myStandard: 'My standard',
   ifReached: 'If I reach it, in %',
-  priority: 'Priority',
-  normal: 'Normal',
-  top3: 'One of my top 3',
+  importance: 'How important is it?',
   saveTask: 'Save task',
   taskSaved: 'Task saved',
   deleteTask: 'Delete task',
@@ -209,8 +225,7 @@ export const problems: Record<Problem, string> = {
   noProject: 'Choose a project.',
   badContribution: 'The contribution must be a number from 0 to 100.',
   noDays: 'Choose at least one day.',
-  pastDate: 'Choose today or a later date.',
-  tooManyPriorities: 'That day already has 3 priorities. Choose Normal or another day.',
+  pastDate: 'The due date must be today or later.',
   badStandard: 'Write your standard as a number.',
   badReached: 'Write how much a good result adds, from 0 to 100.',
   badResult: 'Write your result as a number.',
@@ -248,3 +263,12 @@ export function nearDate(day: Day, today: Day) {
 
 export const repeatText = (days: readonly Weekday[]) =>
   days.length === 7 ? words.everyDay : WEEK.filter((it) => days.includes(it)).map(weekdayName).join(', ');
+
+/** Such as "due tomorrow", for the middle of a line. */
+export function dueText(due: Day | null, today: Day): string {
+  if (due === null) return words.noDue;
+  return due < today ? words.wasDue(inLine(due, today)) : words.due(inLine(due, today));
+}
+
+/** A near date in the middle of a line: "today", "tomorrow", "yesterday" or "14 May". */
+export const inLine = (day: Day, today: Day) => (Math.abs(day - today) <= 1 ? nearDate(day, today).toLowerCase() : shortDate(day, today));

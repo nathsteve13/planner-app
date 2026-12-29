@@ -4,8 +4,13 @@ import { FULL, type Percent, total } from './percent';
 export const XP_TASK = 20;
 export const XP_STANDARD_REACHED = 40;
 export const XP_PROJECT = 100;
-export const MAX_PRIORITIES = 3;
 export const DAYS_TO_BRING_BACK = 30;
+/** A task that nobody picked gets a warning from this many days before its due date. */
+export const DUE_SOON = 2;
+
+/** How important a task is: must, should or could. */
+export type Tier = 0 | 1 | 2;
+export const TIERS: readonly Tier[] = [0, 1, 2];
 
 export interface Project {
   readonly id: number;
@@ -22,7 +27,7 @@ export interface Project {
 
 /**
  * One row of the plan. It is one of three things:
- * a task for one [date], a habit with [repeat] days, or one finished day of a habit ([habitId]).
+ * a task that is done once, a habit with [repeat] days, or one finished day of a habit ([habitId]).
  */
 export interface Task {
   readonly id: number;
@@ -30,10 +35,13 @@ export interface Task {
   readonly title: string;
   /** What the user entered. Null means an equal share. For a habit, this is for all its days together. */
   readonly contribution: Percent | null;
-  readonly date: Day | null;
+  /** The day when it must be finished. It never puts the task on a day by itself. */
+  readonly due: Day | null;
+  /** The day when the user wants to do it. After that day an open task is back in the list. */
+  readonly pickedFor: Day | null;
   readonly repeat: readonly Weekday[];
   readonly plannedTimes: number;
-  readonly priority: boolean;
+  readonly tier: Tier;
   readonly habitId: number | null;
   readonly resultName: string | null;
   readonly standard: number | null;
@@ -55,10 +63,11 @@ export const newProject = (
 export const newTask = (task: Pick<Task, 'projectId' | 'title'> & Partial<Task>): Task => ({
   id: 0,
   contribution: null,
-  date: null,
+  due: null,
+  pickedFor: null,
   repeat: [],
   plannedTimes: 0,
-  priority: false,
+  tier: 1,
   habitId: null,
   resultName: null,
   standard: null,
@@ -125,7 +134,7 @@ export class Plan {
   openTasks(projectId: number): Task[] {
     return this.tasks(projectId)
       .filter((it) => !isDone(it))
-      .sort((a, b) => +isHabit(b) - +isHabit(a) || (a.date ?? 0) - (b.date ?? 0) || a.id - b.id);
+      .sort((a, b) => +isHabit(b) - +isHabit(a) || byTier(a, b));
   }
 
   finishedTasks(projectId: number): Task[] {
@@ -189,33 +198,36 @@ export class Plan {
     const project = this.projectById.get(task.projectId);
     if (!project || task.habitId !== null) return false;
     if (isHabit(task)) return task.repeat.includes(weekday(day)) && project.start <= day && project.confirmedOn === null;
-    return isDone(task) ? task.doneOn === day : task.date === day;
+    return isDone(task) ? task.doneOn === day : task.pickedFor === day;
   }
 
-  /** The tasks of [day]. The top 3 come first. */
+  /** What the user picked for [day], with the most important first, and then the habits of that day. */
   today(day: Day): Task[] {
     return this.allTasks()
       .filter((it) => this.isDue(it, day))
-      .sort((a, b) => +b.priority - +a.priority || +isHabit(a) - +isHabit(b) || a.id - b.id);
+      .sort((a, b) => +isHabit(a) - +isHabit(b) || byTier(a, b));
   }
 
-  /** Tasks of an earlier day that are still open. They never move by themselves. */
-  notFinished(day: Day): Task[] {
+  /** Every open task that the user can pick, the most important and the most urgent first. */
+  toPick(): Task[] {
     return this.projects
       .filter((it) => it.confirmedOn === null)
       .flatMap((it) => this.tasks(it.id))
-      .filter((it) => !isDone(it) && it.date !== null && it.date < day)
-      .sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+      .filter((it) => !isDone(it) && !isHabit(it))
+      .sort(byTier);
+  }
+
+  /** The tasks that wait in the list on [day] and need attention: picked for an earlier day, or due soon. */
+  forgotten(day: Day): { notFinished: Task[]; dueSoon: Task[] } {
+    const waiting = this.toPick().filter((it) => it.pickedFor === null || it.pickedFor < day);
+    const isSoon = (it: Task) => it.due !== null && it.due <= day + DUE_SOON;
+    return { notFinished: waiting.filter((it) => it.pickedFor !== null && !isSoon(it)), dueSoon: waiting.filter(isSoon) };
   }
 
   /** The row that says that [task] is finished on [day]. A habit has one such row for each day. */
   doneRow(task: Task, day: Day): Task | undefined {
     if (isHabit(task)) return this.daysByHabit.get(task.id)?.find((it) => it.doneOn === day);
     return isDone(task) ? task : undefined;
-  }
-
-  priorities(day: Day, except = 0): number {
-    return this.allTasks().filter((it) => it.priority && it.id !== except && it.date === day).length;
   }
 
   private allTasks(): Task[] {
@@ -230,7 +242,7 @@ export class Plan {
     const normal = this.contribution(task);
     const done: Task = {
       ...task,
-      date: Math.min(task.date ?? day, day),
+      pickedFor: day,
       result,
       doneOn: day,
       shareWhenDone: task.contribution === null ? normal : null,
@@ -277,6 +289,9 @@ export function levelOf(xp: number): number {
   while (xpForLevel(level + 1) <= xp) level++;
   return level;
 }
+
+/** The most important first, then the earliest due date. Tasks without a due date come last. */
+const byTier = (a: Task, b: Task) => a.tier - b.tier || (a.due ?? Infinity) - (b.due ?? Infinity) || a.id - b.id;
 
 const earnedIn = (rows: Task[]): Percent => total(rows.map((it) => it.earned ?? 0));
 

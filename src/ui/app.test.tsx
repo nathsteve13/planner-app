@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus, BackHandler, Linking } from 'react-nativ
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
+import { newProject, newTask } from '../core/plan';
 import { readBackup } from '../data/backup';
 import { openBackup, saveBackup } from '../data/files';
 import { Store } from '../data/store';
@@ -150,10 +151,10 @@ describe('planning', () => {
     await show();
     await tap('Practice test 1');
     await tap('Edit task');
-    await tapIcon('Date, 5 May 2027');
+    await tapIcon('Due date, 6 May 2027');
     await tapIcon('14 May 2027');
     await tap('Save task');
-    expect(tasks()[0].date).toBe(TODAY + 9);
+    expect(tasks()[0].due).toBe(TODAY + 9);
   });
 
   test('edit a task', async () => {
@@ -196,6 +197,85 @@ describe('planning', () => {
     await tap('Bring back');
     seeNot('Deleted projects');
     expect(plan().projects[0].id).toBe(project);
+  });
+});
+
+describe('picking', () => {
+  test('pick tasks for tomorrow, and see them there the next day', async () => {
+    saveLanguageCourse(store);
+    await show();
+    seeNot('Practice test 3');
+    await tap('Pick for tomorrow');
+    await tapIcon('Practice test 3');
+    await tapIcon('Practice test 4');
+    see('2 tasks for tomorrow');
+    await tapIcon('Practice test 4');
+    see('1 task for tomorrow');
+    await tap('Ready');
+    see('1 picked for tomorrow');
+    expect(plan().today(TODAY + 1).map((it) => it.title)).toEqual(['Practice test 3']);
+  });
+
+  test('pick one more task for today', async () => {
+    saveLanguageCourse(store);
+    await show();
+    await tap('Pick for today');
+    await tapIcon('Practice test 2');
+    await tap('Ready');
+    expect(screen.getByLabelText('Finish Practice test 2')).toBeOnTheScreen();
+  });
+
+  test('change from tomorrow to today, and show one project', async () => {
+    saveLanguageCourse(store);
+    const other = store.saveProject(newProject({ name: 'Garden', start: TODAY, end: TODAY + 9, finishedWhen: 'It is green' }));
+    store.saveTask(newTask({ projectId: other, title: 'Buy seeds' }));
+    await show();
+    await tap('Pick for tomorrow');
+    await tap('Today');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Garden' }));
+    expect(screen.queryByLabelText('Practice test 2')).toBeNull();
+    await tapIcon('Buy seeds');
+    expect(plan().today(TODAY).map((it) => it.title)).toContain('Buy seeds');
+  });
+
+  test('a new task waits in the list, unless the user picks a day in the form', async () => {
+    const project = saveLanguageCourse(store);
+    const add = async (title: string, ...choices: string[]) => {
+      await tapIcon('Add');
+      await tap('A small step for one project');
+      await type('Task', title);
+      for (const it of choices) await tap(it);
+      await tap('Save task');
+    };
+    await show();
+    await add('Buy a notebook');
+    await add('Call the teacher', 'Must', 'Tomorrow');
+    expect(plan().openTasks(project)).toMatchObject([
+      { title: 'Practice test 1' },
+      { title: 'Call the teacher', tier: 0, pickedFor: TODAY + 1, due: TODAY + 40 },
+      {},
+      {},
+      {},
+      { title: 'Buy a notebook', tier: 1, pickedFor: null },
+    ]);
+  });
+
+  test('move a task to tomorrow from its sheet', async () => {
+    saveLanguageCourse(store);
+    await show();
+    await tap('Practice test 1');
+    await tap('Tomorrow');
+    expect(tasks()[0].pickedFor).toBe(TODAY + 1);
+  });
+
+  test('Today warns about tasks that were not finished or are due soon', async () => {
+    saveLanguageCourse(store);
+    now = new Date(2027, 4, 6, 9);
+    store.lookAtClock();
+    await show();
+    see('Nothing is picked yet.');
+    await tap('1 task is late or due soon');
+    see('due today, not finished yesterday');
   });
 });
 
@@ -277,7 +357,7 @@ describe('finishing', () => {
     see('Language course is complete');
     expect(plan().project(project)?.confirmedOn).toBe(TODAY);
     await tap('Back to today');
-    see('Priorities');
+    see('Picked for today');
   });
 });
 

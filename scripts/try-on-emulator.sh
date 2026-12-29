@@ -133,6 +133,10 @@ scroll_and_tap "Save task"
 # The message "Task saved" goes away after 4 seconds, which can be too short here. The list keeps the task.
 wait_for "0 of 1 tasks done"
 tap Today
+tap "Pick for today"
+tap "Cook soup"
+adb exec-out screencap -p >shots/pick.png
+tap Ready
 tap "Finish Cook soup"
 wait_for "See the finished project"
 adb exec-out screencap -p >shots/finished.png

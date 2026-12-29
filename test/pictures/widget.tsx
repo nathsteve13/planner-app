@@ -18,7 +18,7 @@ interface Node {
 export function showWidget(root: HTMLElement, store: Store, link: string) {
   const [width, height, finished] = link.split(',').slice(1).map(Number);
   const project = store.data.plan.projects[0].id;
-  store.saveTask(newTask({ projectId: project, title: 'Cook a new meal', date: TODAY }));
+  store.saveTask(newTask({ projectId: project, title: 'Cook a new meal', pickedFor: TODAY }));
   const tasks = store.data.plan.today(TODAY);
   tasks.slice(0, finished).forEach((it) => store.finish(it.id, it.standard));
   const tree = buildWidgetTree(<PlannerWidget data={store.data} width={width} height={height} />) as Node;

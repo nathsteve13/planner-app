@@ -61,21 +61,21 @@ test('a task with a standard opens the app to ask for the result', async () => {
 
 test('when not everything fits, the open tasks come first', async () => {
   const project = saveLanguageCourse(store);
-  const [a] = ['A', 'B', 'C', 'D'].map((title) => store.saveTask(newTask({ projectId: project, title, date: TODAY })));
+  const [a] = ['A', 'B', 'C', 'D'].map((title) => store.saveTask(newTask({ projectId: project, title, pickedFor: TODAY })));
   store.finish(a);
   await widget();
   expect(texts().slice(3)).toEqual(['Practice test 1', 'B', 'C']);
 });
 
-test('the next day starts with new tasks', async () => {
+test('the next day shows only what the user picked for it', async () => {
   saveLanguageCourse(store);
+  store.pick(3, TODAY + 1);
   now = new Date(2027, 4, 6, 7);
   await widget();
-  expect(texts()).toContain('Practice test 2');
-  expect(texts()).toContain('Thu 6 May');
+  expect(texts()).toEqual(['0%', 'Thu 6 May', '0', 'Practice test 3']);
 });
 
 test('an empty day says what to do', async () => {
   await widget();
-  expect(texts()).toContain('Nothing is planned for today. Tap to add a task.');
+  expect(texts()).toContain('Nothing is picked for today. Tap to pick your tasks.');
 });

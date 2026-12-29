@@ -15,6 +15,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 import type { Problem } from '../core/drafts';
 import { FULL, type Percent, percentText } from '../core/percent';
+import type { Tier } from '../core/plan';
 import { CHECK_LENGTH, CHECK_PATH, Icon, type IconName } from './icons';
 import { Press, Shake, smooth, Sparks } from './motion';
 import { type, useColours } from './theme';
@@ -247,6 +248,23 @@ export function Card({ warm = false, style, children }: { warm?: boolean; style?
   return <View style={[styles.card, { backgroundColor: warm ? c.warm : c.soft, borderRadius: warm ? 20 : 16 }, style]}>{children}</View>;
 }
 
+/** How important a task is, in one word. */
+export function TierTag({ tier }: { tier: Tier }) {
+  const c = useColours();
+  const [back, front] = [
+    [c.primary, c.onPrimary],
+    [c.tint, c.onTint],
+    [c.track, c.ink],
+  ][tier];
+  return (
+    <View style={[styles.tag, { backgroundColor: back }]}>
+      <Words kind="label" colour={front}>
+        {words.tiers[tier]}
+      </Words>
+    </View>
+  );
+}
+
 export const ColourDot = ({ colour }: { colour: string }) => <View style={[styles.dot, { backgroundColor: colour }]} />;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -314,6 +332,7 @@ const styles = StyleSheet.create({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 57, paddingVertical: 9, borderTopWidth: 1 },
   valueRow: { flexDirection: 'row', gap: 12, paddingVertical: 9 },
   card: { paddingHorizontal: 15, paddingVertical: 14 },
+  tag: { borderRadius: 7, paddingHorizontal: 7, paddingVertical: 1 },
   dot: { width: 14, height: 14, borderRadius: 4 },
   checkPlace: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   check: { width: 28, height: 28, borderRadius: 9, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },

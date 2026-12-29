@@ -2,6 +2,7 @@ import { testDatabase } from '../../test/database';
 import { dayOf, WEEK } from '../core/day';
 import { newProject, newTask } from '../core/plan';
 import { readBackup } from './backup';
+import { prepare, STEPS } from './database';
 import { Store } from './store';
 
 let now: Date;
@@ -13,7 +14,7 @@ beforeEach(() => {
 function open(db = testDatabase()) {
   const store = new Store(db, () => now);
   const project = store.saveProject(newProject({ name: 'Course', start: today, end: today + 40, finishedWhen: 'I pass' }));
-  const task = store.saveTask(newTask({ projectId: project, title: 'Test 1', date: today, standard: 7, reached: 50_000 }));
+  const task = store.saveTask(newTask({ projectId: project, title: 'Test 1', pickedFor: today, standard: 7, reached: 50_000 }));
   const habit = store.saveTask(newTask({ projectId: project, title: 'Words', repeat: WEEK }));
   return { db, store, project, task, habit };
 }
@@ -45,7 +46,7 @@ test('undo gives the day of a habit back and keeps the habit', () => {
 test('a new level is reported once', () => {
   const { store, project } = open();
   const levels = [1, 2, 3, 4, 5].map((n) => {
-    const id = store.saveTask(newTask({ projectId: project, title: `T${n}`, date: today }));
+    const id = store.saveTask(newTask({ projectId: project, title: `T${n}`, pickedFor: today }));
     return store.finish(id)?.newLevel;
   });
   expect(levels).toEqual([null, null, null, null, 2]);
@@ -89,8 +90,46 @@ test('wrong files are refused', () => {
   expect(readBackup('not a backup').problem).toBe('bad');
   expect(readBackup('null').problem).toBe('bad');
   expect(problem({ app: 'other' })).toBe('bad');
-  expect(problem({ format: 2 })).toBe('newer');
+  expect(problem({ format: 3 })).toBe('newer');
   expect(problem({ projects: [] })).toBe('bad'); // tasks without their project
   expect(problem({ tasks: [{ ...good.tasks[0], earned: 200_000 }] })).toBe('bad');
   expect(problem({ tasks: [good.tasks[0], good.tasks[0]] })).toBe('bad');
+});
+
+describe('data of the first version', () => {
+  // The first version knew one day for each task, and Normal (0) or Top 3 (1).
+  const rows = [
+    { id: 1, project_id: 1, title: 'Open', day: today + 3, repeat: 0, planned_times: 0, priority: 1 },
+    { id: 2, project_id: 1, title: 'Done', day: today, repeat: 0, planned_times: 0, priority: 0, done_on: today, earned: 25_000 },
+    { id: 3, project_id: 1, title: 'Words', repeat: 127, planned_times: 9, priority: 0 },
+  ];
+  const project = { id: 1, type: 'custom', name: 'Course', colour: 0, start_day: today, end_day: today + 40, finished_when: 'I pass' };
+  const check = (store: Store) => {
+    expect(store.data.plan.tasks(1)).toMatchObject([
+      { title: 'Open', due: today + 3, pickedFor: null, tier: 0 },
+      { title: 'Done', due: today, pickedFor: today, tier: 1, earned: 25_000 },
+      { title: 'Words', due: null, pickedFor: null },
+    ]);
+    expect(store.data.plan.today(today).map((it) => it.title)).toEqual(['Done', 'Words']);
+  };
+
+  test('an update of the app keeps it, and the old day becomes the due date', () => {
+    const db = testDatabase();
+    db.execSync(STEPS[0]);
+    db.execSync('PRAGMA user_version = 1');
+    const add = (table: string, row: object) =>
+      db.runSync(`INSERT INTO ${table} (${Object.keys(row).join()}) VALUES (${Object.keys(row).map(() => '?').join()})`, Object.values(row));
+    add('projects', project);
+    for (const row of rows) add('tasks', row);
+    prepare(db);
+    check(new Store(db, () => now));
+  });
+
+  test('its backup opens too', () => {
+    const read = readBackup(JSON.stringify({ app: 'planner', format: 1, day: '2027-05-05', projects: [project], tasks: rows }));
+    if (read.problem) throw new Error(read.problem);
+    const store = new Store(testDatabase(), () => now);
+    store.restore(read.backup);
+    check(store);
+  });
 });

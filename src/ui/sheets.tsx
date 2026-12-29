@@ -16,10 +16,11 @@ import type { Data } from '../data/store';
 import { addWidget } from '../widget/home-screen';
 import { exportAll } from './backup-screen';
 import { DataContext, useData, useDesk } from './desk';
+import { WhenChoice } from './pick-screen';
 import { Confetti, CountingText, smooth } from './motion';
 import { Button, Card, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
 import { EDGE, GOLD, ON_GOLD, projectColour, SHADE, type, useColours } from './theme';
-import { fullDate, nearDate, repeatText, words } from './words';
+import { dueText, fullDate, repeatText, words } from './words';
 
 /** What can slide up over a screen. */
 export type Sheet =
@@ -234,20 +235,25 @@ function LevelSheet() {
 
 function TaskSheet({ id }: { id: number }) {
   const { plan, day } = useData();
-  const { navigator, close, finish } = useDesk();
+  const { store, navigator, close, finish } = useDesk();
   const task = plan.task(id);
   const project = task && plan.project(task.projectId);
   if (!project) return null;
   const { standard, reached, contribution } = task;
   const normal = plan.contribution(task);
   const name = task.resultName ?? words.result;
-  const when = isHabit(task) ? repeatText(task.repeat) : task.date === null ? '' : nearDate(task.date, day);
+  const when = isHabit(task) ? repeatText(task.repeat) : dueText(task.due, day);
   const isToday = !isHabit(task) || plan.isDue(task, day);
   const { place } = navigator;
   return (
     <>
       <Words kind="h1">{task.title}</Words>
       <Dim style={styles.under}>{`${project.name}, ${when}`}</Dim>
+      {!isHabit(task) && !isDone(task) && (
+        <View style={styles.when}>
+          <WhenChoice pickedFor={task.pickedFor} onChange={(it) => store.pick(id, it)} />
+        </View>
+      )}
       {standard !== null && reached !== null ? (
         <>
           <ValueRow first name={words.below(name, plainNumber(standard))} value={words.plusPercent(percentText(normal))} />
@@ -516,6 +522,7 @@ const styles = StyleSheet.create({
   centre: { textAlign: 'center' },
   end: { textAlign: 'right' },
   title: { marginBottom: 8 },
+  when: { marginBottom: 14 },
   under: { marginTop: 6, marginBottom: 14 },
   gap: { marginTop: 18 },
   buttons: { marginTop: 18, gap: 9 },

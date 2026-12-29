@@ -1,25 +1,27 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Day } from '../core/day';
 import { percentText, plainNumber } from '../core/percent';
-import { isDone, isHabit, type Plan, type Task, XP_TASK } from '../core/plan';
+import { DUE_SOON, isDone, isHabit, type Plan, type Task, XP_TASK } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Icon, type IconName } from './icons';
 import { Item, Press } from './motion';
 import type { Tab } from './navigation';
-import { Button, CheckBox, Dim, IconButton, Words } from './parts';
+import { Button, Card, CheckBox, Dim, IconButton, TierTag, Words } from './parts';
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, useColours } from './theme';
-import { longDate, nearDate, words } from './words';
+import { dueText, longDate, words } from './words';
 
 export function TodayScreen() {
   const { plan, day } = useData();
   const { open, navigator } = useDesk();
   const { onSky } = useColours();
   const today = plan.today(day);
-  const top = today.filter((it) => it.priority);
-  const others = today.filter((it) => !it.priority);
-  const late = plan.notFinished(day);
+  const habits = today.filter(isHabit);
+  const picked = today.filter((it) => !isHabit(it));
+  const forTomorrow = plan.toPick().filter((it) => it.pickedFor === day + 1).length;
+  const pick = (chosen: Day) => navigator.go({ screen: 'pick', day: chosen });
   const left = today.filter((it) => !plan.doneRow(it, day)).length;
   const days = words.days(plan.streak(day));
   return (
@@ -42,25 +44,49 @@ export function TodayScreen() {
         </Empty>
       ) : (
         <>
-          <Section title={words.notFinished} tasks={late} />
+          <Forgotten />
           <Item style={[styles.title, styles.row]}>
             <Words kind="h3" style={styles.grow}>
-              {words.priorities}
+              {words.picked}
             </Words>
             {today.length > 0 && <Dim kind="small">{left > 0 ? words.left(left) : words.allDone}</Dim>}
           </Item>
-          {top.length === 0 && (
-            <Item style={styles.side}>
-              <Dim>{words.noPriority}</Dim>
+          {picked.length === 0 && (
+            <Item style={[styles.side, styles.gap]}>
+              <Dim>{words.nothingPicked}</Dim>
+              <Button text={words.pickToday} onPress={() => pick(day)} />
             </Item>
           )}
-          {top.map((it) => (
+          {picked.map((it) => (
             <TodayTask key={it.id} task={it} />
           ))}
-          <Section title={others.every(isHabit) ? words.everyDay : words.alsoToday} tasks={others} />
+          <Section title={words.everyDay} tasks={habits} />
+          <Item style={styles.tomorrow}>
+            {picked.length > 0 && <Button text={words.pickToday} kind="text" onPress={() => pick(day)} />}
+            <Button text={forTomorrow > 0 ? words.pickedTomorrow(forTomorrow) : words.pickTomorrow} kind="second" onPress={() => pick(day + 1)} />
+          </Item>
         </>
       )}
     </ScrollView>
+  );
+}
+
+/** Tasks that wait in the list and should not be forgotten. */
+function Forgotten() {
+  const { plan, day } = useData();
+  const { navigator } = useDesk();
+  const { dueSoon, notFinished } = plan.forgotten(day);
+  if (dueSoon.length + notFinished.length === 0) return null;
+  return (
+    <Item style={styles.forgotten}>
+      <Press smallest={0.985} onPress={() => navigator.go({ screen: 'pick', day })}>
+        <Card warm>
+          <Words kind="strong">{words.forgotten}</Words>
+          {dueSoon.length > 0 && <Words>{words.dueSoon(dueSoon.length)}</Words>}
+          {notFinished.length > 0 && <Words>{words.notFinished(notFinished.length)}</Words>}
+        </Card>
+      </Press>
+    </Item>
   );
 }
 
@@ -121,7 +147,12 @@ function TodayTask({ task }: { task: Task }) {
           <Words kind="strong" colour={done ? c.dim : c.ink} style={done && styles.crossed}>
             {task.title}
           </Words>
-          <Dim kind="small">{underTitle(task, project.name, day)}</Dim>
+          <View style={styles.under}>
+            {!isHabit(task) && <TierTag tier={task.tier} />}
+            <Dim kind="small" style={styles.underText}>
+              {underTitle(task, project.name, day)}
+            </Dim>
+          </View>
         </View>
         <Dim kind="label">{gain}</Dim>
       </Press>
@@ -131,7 +162,7 @@ function TodayTask({ task }: { task: Task }) {
 
 function underTitle(task: Task, project: string, day: number): string {
   if (task.result !== null) return words.withResult(project, task.resultName ?? words.result, plainNumber(task.result));
-  if (!isDone(task) && task.date !== null && task.date < day) return words.plannedFor(project, nearDate(task.date, day));
+  if (!isDone(task) && task.due !== null && task.due <= day + DUE_SOON) return `${project}, ${dueText(task.due, day)}`;
   if (task.standard !== null) return words.withStandard(project, plainNumber(task.standard));
   return project;
 }
@@ -175,6 +206,12 @@ const styles = StyleSheet.create({
   round: { height: 26, borderTopLeftRadius: 26, borderTopRightRadius: 26, marginBottom: -1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 5 },
+  gap: { gap: 12 },
+  forgotten: { marginHorizontal: EDGE, marginTop: 20 },
+  tomorrow: { marginHorizontal: EDGE, marginTop: 14, gap: 6 },
+  // With large text, the line moves below the tier.
+  under: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 7, marginTop: 2 },
+  underText: { flexShrink: 1 },
   title: { paddingHorizontal: EDGE, marginTop: 24, marginBottom: 11 },
   task: { flexDirection: 'row', alignItems: 'center', marginHorizontal: EDGE, marginBottom: 10, minHeight: 66, borderRadius: 18, borderWidth: 1.5 },
   tick: { width: 56, minHeight: 60, alignItems: 'center', justifyContent: 'center' },

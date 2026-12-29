@@ -5,7 +5,7 @@ These rules were agreed before the first code. Change them only when the owner d
 ## Always
 
 - **Offline.** No internet permission, login, server, ads or tracking.
-- **Small.** The installed app stays under 20 MB. All 3D parts together stay under 2 MB, and one project type under 300 KB.
+- **Small.** The app file for one phone stays under 24 MB, or 30 MB with a 64-bit processor. All 3D parts together stay under 2 MB, and one project type under 300 KB.
 - **Safe data.** Data leaves the phone only when the user exports it. Android's own cloud backup is off.
 - **Five tables:** milestones, projects, tasks, notes, settings. Details of one project type go into JSON, so a new type never changes the database.
 - **Deleting is safe.** A deleted project can come back for 30 days. Then its texts are erased. Its numbers stay, so XP and the streak never go down.
@@ -25,8 +25,13 @@ These rules were agreed before the first code. Change them only when the owner d
 
 - A day ends at 03:00. The week starts on Monday.
 - Tasks have no duration.
-- *Not in the mood* shows only habits and a short gym session. *Normal* shows everything. *Super* also offers up to 2 tasks from the next days.
-- An unfinished task never moves by itself. The next morning the app asks: today, new date or drop.
+- A task has a **due date**, the last day to finish it, and a **tier**: Must, Should or Could. Without a due date, the end of the project counts.
+- Neither puts a task on a day. A new task waits in the list, also when it comes from a file.
+- The user **picks** tasks for today or tomorrow, usually the evening before. The list shows the open tasks of all projects: first Must, then Should, then Could, and in each tier the earliest due date first.
+- Today and the widget show only the picked tasks and the habits of that day. A habit comes by itself.
+- Today warns about tasks that nobody picked and that are late or due in the next 2 days.
+- *Not in the mood* shows only habits and a short gym session. *Normal* shows everything. *Super* also offers up to 2 more tasks from the list.
+- A picked task that is not finished is back in the list the next day, and Today says so. Example: picked for Monday and not finished. On Tuesday it is not on Today until the user picks it again.
 - The streak ends only after two zero days in a row.
 
 ## Gym

@@ -10,6 +10,7 @@ import { DataContext, type Desk, DeskContext } from './desk';
 import { ProjectForm, TaskForm } from './forms';
 import { Message, type Note } from './message';
 import { type Place, Stage, tabOf, useNavigator } from './navigation';
+import { PickScreen } from './pick-screen';
 import { ProjectScreen, ProjectsScreen } from './project-screens';
 import { type Sheet, SheetHost } from './sheets';
 import { TabBar } from './tab-bar';
@@ -127,6 +128,8 @@ function screenOf(place: Place) {
     case 'evaluate':
     case 'gym':
       return <EmptyTab tab={place.screen} />;
+    case 'pick':
+      return <PickScreen first={place.day} />;
     case 'project':
       return <ProjectScreen id={place.id} />;
     case 'projectForm':

@@ -20,6 +20,7 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | Open or close a sheet | It slides up or down, and its lines follow. It can be pulled down to close. The + turns into a cross in the Add sheet. |
 | Press a button | It gets a little smaller under the finger. |
 | Finish a task | The check draws itself, a block flies to its building, then the block drops in and the numbers and bars count up. |
+| Pick a task | The check draws itself with small sparks, and the number of picked tasks changes. |
 | New level | The level number turns into place, with confetti. |
 | Create a project | A crane rises, brings the first stone, and the outline of the building grows. |
 | Confirm a project | The lights turn on floor by floor, the flag goes up, then confetti. |

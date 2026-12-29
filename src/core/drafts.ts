@@ -1,6 +1,6 @@
 import { countDays, type Day, type Weekday } from './day';
 import { parseNumber, parsePercent, type Percent, percentText, plainNumber } from './percent';
-import { isHabit, MAX_PRIORITIES, newProject, newTask, type Plan, type Project, type Task } from './plan';
+import { isHabit, newProject, newTask, type Plan, type Project, type Task, type Tier } from './plan';
 
 /** What is wrong with a form. The app shows one at a time, in simple words. */
 export type Problem =
@@ -12,7 +12,6 @@ export type Problem =
   | 'badContribution'
   | 'noDays'
   | 'pastDate'
-  | 'tooManyPriorities'
   | 'badStandard'
   | 'badReached'
   | 'badResult';
@@ -46,28 +45,32 @@ export interface TaskDraft {
   readonly title: string;
   readonly repeats: boolean;
   readonly days: readonly Weekday[];
-  readonly date: Day;
+  /** Null means the end of the project. */
+  readonly due: Day | null;
+  readonly pickedFor: Day | null;
   readonly contribution: string;
   readonly hasResult: boolean;
   readonly resultName: string;
   readonly standard: string;
   readonly reached: string;
-  readonly priority: boolean;
+  readonly tier: Tier;
 }
 
 const WORK_DAYS: readonly Weekday[] = [0, 1, 2, 3, 4];
 
-export const newTaskDraft = (draft: Pick<TaskDraft, 'projectId' | 'date'> & Partial<TaskDraft>): TaskDraft => ({
+export const newTaskDraft = (draft: Pick<TaskDraft, 'projectId'> & Partial<TaskDraft>): TaskDraft => ({
   id: 0,
   title: '',
   repeats: false,
   days: WORK_DAYS,
+  due: null,
+  pickedFor: null,
   contribution: '',
   hasResult: false,
   resultName: '',
   standard: '',
   reached: '',
-  priority: false,
+  tier: 1,
   ...draft,
 });
 
@@ -77,13 +80,15 @@ export const taskDraft = (task: Task, today: Day): TaskDraft => ({
   title: task.title,
   repeats: isHabit(task),
   days: isHabit(task) ? task.repeat : WORK_DAYS,
-  date: task.date ?? today,
+  due: task.due,
+  // A day that has passed means that the task is back in the list.
+  pickedFor: task.pickedFor !== null && task.pickedFor >= today ? task.pickedFor : null,
   contribution: task.contribution === null || (isHabit(task) && task.contribution === 0) ? '' : percentText(task.contribution),
   hasResult: task.standard !== null,
   resultName: task.resultName ?? '',
   standard: task.standard === null ? '' : plainNumber(task.standard),
   reached: task.reached === null ? '' : percentText(task.reached),
-  priority: task.priority,
+  tier: task.tier,
 });
 
 export function checkTask(draft: TaskDraft, plan: Plan, today: Day): Checked<Task> {
@@ -102,13 +107,16 @@ export function checkTask(draft: TaskDraft, plan: Plan, today: Day): Checked<Tas
   }
   const standard = parseNumber(draft.standard);
   const reached = parsePercent(draft.reached);
-  if (draft.date < today && draft.date !== old?.date) return { problem: 'pastDate' };
-  if (draft.priority && plan.priorities(draft.date, draft.id) >= MAX_PRIORITIES) return { problem: 'tooManyPriorities' };
+  const due = dueOf(draft, project, today);
+  if (due < today && due !== old?.due) return { problem: 'pastDate' };
   if (draft.hasResult && standard === null) return { problem: 'badStandard' };
   if (draft.hasResult && reached === null) return { problem: 'badReached' };
   const result = draft.hasResult ? { resultName: draft.resultName.trim() || null, standard, reached } : {};
-  return { value: newTask({ ...same, contribution, date: draft.date, priority: draft.priority, ...result }) };
+  return { value: newTask({ ...same, contribution, due, pickedFor: draft.pickedFor, tier: draft.tier, ...result }) };
 }
+
+/** The due date that the form shows and saves. */
+export const dueOf = (draft: TaskDraft, project: Project, today: Day): Day => draft.due ?? Math.max(project.end, today);
 
 /** The number of planned days changes only when the user changes the days, so one day keeps its value. */
 export function plannedTimesOf(draft: TaskDraft, plan: Plan, project: Project, today: Day): number {

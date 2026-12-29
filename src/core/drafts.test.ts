@@ -6,7 +6,7 @@ import { newProject, newTask, Plan, type Task } from './plan';
 const day = dayOf(2027, 5, 5); // a Wednesday
 const project = newProject({ id: 1, name: 'Run', start: day, end: day + 13, finishedWhen: 'Done' });
 const planOf = (...tasks: Task[]) => new Plan([project], tasks);
-const draft = newTaskDraft({ projectId: 1, title: ' Easy run ', date: day });
+const draft = newTaskDraft({ projectId: 1, title: ' Easy run ', due: day });
 
 const problem = (it: TaskDraft, plan = planOf()) => checkTask(it, plan, day).problem;
 function good(it: TaskDraft, plan = planOf()): Task {
@@ -15,16 +15,16 @@ function good(it: TaskDraft, plan = planOf()): Task {
   return checked.value;
 }
 
-test('a task needs a title, a project and a date that has not passed', () => {
+test('a task needs a title, a project and a due date that has not passed', () => {
   expect(problem({ ...draft, title: ' ' })).toBe('noTitle');
   expect(problem({ ...draft, projectId: 5 })).toBe('noProject');
-  expect(problem({ ...draft, date: day - 1 })).toBe('pastDate');
+  expect(problem({ ...draft, due: day - 1 })).toBe('pastDate');
   expect(good(draft).title).toBe('Easy run');
 });
 
 test('an old date stays allowed when the task is edited', () => {
-  const old = newTask({ id: 4, projectId: 1, title: 'Late', date: day - 3 });
-  expect(good({ ...taskDraft(old, day), title: 'Still late' }, planOf(old)).date).toBe(day - 3);
+  const old = newTask({ id: 4, projectId: 1, title: 'Late', due: day - 3 });
+  expect(good({ ...taskDraft(old, day), title: 'Still late' }, planOf(old)).due).toBe(day - 3);
 });
 
 test('numbers can have a comma and must be from 0 to 100', () => {
@@ -47,11 +47,12 @@ test('a result needs a standard and what reaching it gives', () => {
   expect(good({ ...withResult, hasResult: false }).standard).toBeNull();
 });
 
-test('a day has at most 3 priorities', () => {
-  const three = planOf(...[1, 2, 3].map((id) => newTask({ id, projectId: 1, title: 'T', date: day, priority: true })));
-  expect(problem({ ...draft, priority: true }, three)).toBe('tooManyPriorities');
-  expect(good({ ...draft, priority: true, date: day + 1 }, three).priority).toBe(true);
-  expect(good({ ...draft, id: 3, priority: true }, three).priority).toBe(true);
+test('without a due date, a task is due when its project ends', () => {
+  expect(good({ ...draft, due: null }).due).toBe(project.end);
+});
+
+test('a new task is a Should and nobody has picked it', () => {
+  expect(good(draft)).toMatchObject({ tier: 1, pickedFor: null });
 });
 
 test('a habit counts its days until the project ends', () => {

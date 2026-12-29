@@ -39,7 +39,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: isTest ? 'app.planner.trial' : 'app.planner',
-    versionCode: 4,
+    versionCode: 5,
     adaptiveIcon: {
       foregroundImage: './assets/icon-front.png',
       monochromeImage: './assets/icon-one-colour.png',
