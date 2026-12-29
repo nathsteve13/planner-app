@@ -28,14 +28,16 @@ These rules were agreed before the first code. Change them only when the owner d
 - A task has a **due date**, the last day to finish it, and a **tier**: Must, Should or Could. Without a due date, the end of the project counts.
 - Neither puts a task on a day. A new task waits in the list, also when it comes from a file.
 - The user **picks** tasks for today or tomorrow, usually the evening before. The list shows the open tasks of all projects: first Must, then Should, then Could, and in each tier the earliest due date first.
-- Today and the widget show only the picked tasks and the habits of that day. A habit comes by itself.
+- Today and the widget show only the picked tasks and the habits of that day. A habit with fixed days comes by itself.
+- A habit can also have a **number of times a week** without fixed days, such as gym 3 times a week. It waits in the list with "1 of 3 this week", and the user picks its days. Skipping it gives no warning, the count starts at 0 on Monday, and more than the goal is a bonus.
 - Today warns about tasks that nobody picked and that are late or due in the next 2 days.
-- *Not in the mood* shows only habits and a short gym session. *Normal* shows everything. *Super* also offers up to 2 more tasks from the list.
+- *Not in the mood* shows only habits, and a short gym session if gym is picked. *Normal* shows everything. *Super* also offers up to 2 more tasks from the list.
 - A picked task that is not finished is back in the list the next day, and Today says so. Example: picked for Monday and not finished. On Tuesday it is not on Today until the user picks it again.
 - The streak ends only after two zero days in a row.
 
 ## Gym
 
+- Gym has a weekly goal and no fixed days. The next workout follows the order of the routine, not the weekday: after Day A comes Day B, also when days were skipped.
 - A finished set gives 1 point to the main muscle and 0.5 to each helping muscle. A new best set gives 2 more to the main muscle.
 - One muscle earns at most 15 points a week.
 - Going from level 1 to 2 needs 4 points, from 2 to 3 needs 8, and so on.

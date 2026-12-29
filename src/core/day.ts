@@ -28,6 +28,9 @@ export function parts(day: Day) {
 /** 1 January 1970 was a Thursday. */
 export const weekday = (day: Day): Weekday => ((((day + 3) % 7) + 7) % 7) as Weekday;
 
+/** The Monday of the week of [day]. */
+export const weekStart = (day: Day): Day => day - weekday(day);
+
 /** How many of the [repeat] days are in the period, with both ends. */
 export function countDays(repeat: readonly Weekday[], from: Day, to: Day): number {
   if (to < from) return 0;

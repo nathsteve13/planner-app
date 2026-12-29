@@ -45,6 +45,7 @@ export const STEPS = [
   `ALTER TABLE tasks ADD COLUMN due_day INTEGER;
   UPDATE tasks SET due_day = day WHERE repeat = 0 AND habit_id IS NULL;
   UPDATE tasks SET day = NULL WHERE done_on IS NULL;`,
+  'ALTER TABLE tasks ADD COLUMN times_a_week INTEGER;',
 ];
 
 export class NewerDatabase extends Error {}
@@ -87,6 +88,7 @@ export interface TaskRow {
   day: Day | null;
   /** One bit for each weekday. Monday is 1. */
   repeat: number;
+  times_a_week: number | null;
   planned_times: number;
   /** 1 is must, 0 is should and 2 is could. The first version had only 0 and 1. */
   priority: number;
@@ -137,6 +139,7 @@ export const toTask = (row: TaskRow): Task => ({
   due: row.due_day,
   pickedFor: row.day,
   repeat: WEEK.filter((it) => row.repeat & (1 << it)),
+  timesAWeek: row.times_a_week,
   plannedTimes: row.planned_times,
   tier: TIERS[PRIORITIES.indexOf(row.priority)] ?? 1,
   habitId: row.habit_id,
@@ -158,6 +161,7 @@ export const fromTask = (it: Task): Omit<TaskRow, 'details'> => ({
   due_day: it.due,
   day: it.pickedFor,
   repeat: it.repeat.reduce((bits: number, day: Weekday) => bits | (1 << day), 0),
+  times_a_week: it.timesAWeek,
   planned_times: it.plannedTimes,
   priority: PRIORITIES[it.tier],
   habit_id: it.habitId,

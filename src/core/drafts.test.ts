@@ -56,10 +56,18 @@ test('a new task is a Should and nobody has picked it', () => {
 });
 
 test('a habit counts its days until the project ends', () => {
-  const habit: TaskDraft = { ...draft, repeats: true, days: [2, 6], contribution: '40' };
+  const habit: TaskDraft = { ...draft, kind: 'days', days: [2, 6], contribution: '40' };
   expect(good(habit).plannedTimes).toBe(4);
   expect(problem({ ...habit, days: [] })).toBe('noDays');
   expect(good({ ...habit, contribution: '' }).contribution).toBe(0);
+});
+
+test('3 times a week counts the weeks until the project ends', () => {
+  const gym: TaskDraft = { ...draft, kind: 'week', timesAWeek: 3, tier: 1, contribution: '60' };
+  expect(good(gym)).toMatchObject({ timesAWeek: 3, plannedTimes: 6, repeat: [], due: null });
+  const old = newTask({ id: 2, projectId: 1, title: 'Gym', timesAWeek: 3, plannedTimes: 50 });
+  expect(good({ ...taskDraft(old, day), title: 'Weights' }, planOf(old)).plannedTimes).toBe(50);
+  expect(good({ ...taskDraft(old, day), timesAWeek: 4 }, planOf(old)).plannedTimes).toBe(8);
 });
 
 test('editing the name of a habit keeps the value of one day', () => {

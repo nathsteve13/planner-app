@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { type Day, planningDay } from '../core/day';
 import type { Percent } from '../core/percent';
-import { isDone, isHabit, Plan, type Project, type Task } from '../core/plan';
+import { hasDays, isDone, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
 import { fromProject, fromTask, prepare, type ProjectRow, type TaskRow, toProject, toTask } from './database';
 
@@ -83,7 +83,7 @@ export class Store {
   pick(taskId: number, day: Day | null) {
     this.change(() => {
       const task = this.data.plan.task(taskId);
-      if (task && !isDone(task) && !isHabit(task)) this.write('tasks', fromTask({ ...task, pickedFor: day }));
+      if (task && !isDone(task) && !hasDays(task)) this.write('tasks', fromTask({ ...task, pickedFor: day }));
     });
   }
 

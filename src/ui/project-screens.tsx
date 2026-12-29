@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FULL, percentText, plainNumber } from '../core/percent';
-import { DAYS_TO_BRING_BACK, isDone, isHabit, type Project, type Task } from '../core/plan';
+import { DAYS_TO_BRING_BACK, hasDays, isDone, isHabit, type Plan, type Project, type Task } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Icon } from './icons';
 import { CountingText, Item, Press } from './motion';
@@ -9,7 +9,7 @@ import { Button, Card, ColourDot, Dim, IconButton, ListRow, ProgressBar, Words }
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, type, useColours } from './theme';
 import { Empty, gainText, Sky } from './today-screen';
-import { dueText, inLine, repeatText, shortDate, words } from './words';
+import { dueText, inLine, repeatText, shortDate, weekText, words } from './words';
 
 /** The Milestones tab. Until milestones arrive in step 2, it lists the projects. */
 export function ProjectsScreen() {
@@ -200,14 +200,15 @@ function Goal({ project, onNewTask }: { project: Project; onNewTask: () => void 
 function OpenTask({ task }: { task: Task }) {
   const { plan, day } = useData();
   const { open } = useDesk();
-  const when = isHabit(task) ? repeatText(task.repeat) : stateOfTask(task, day);
+  const when = hasDays(task) ? repeatText(task.repeat) : stateOfTask(plan, task, day);
   return <ListRow title={task.title} subtitle={when} end={gainText(plan, task)} onPress={() => open({ kind: 'task', taskId: task.id })} />;
 }
 
 /** Such as "Must, due 14 May, picked for tomorrow". */
-function stateOfTask({ tier, due, pickedFor }: Task, day: number): string {
+function stateOfTask(plan: Plan, task: Task, day: number): string {
+  const { tier, due, pickedFor, timesAWeek } = task;
   const picked = pickedFor !== null && pickedFor >= day ? [words.alreadyFor(inLine(pickedFor, day))] : [];
-  return [words.tiers[tier], dueText(due, day), ...picked].join(', ');
+  return [words.tiers[tier], ...(timesAWeek === null ? [dueText(due, day)] : [weekText(plan, task, day)]), ...picked].join(', ');
 }
 
 function FinishedTask({ task }: { task: Task }) {

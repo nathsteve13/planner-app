@@ -39,3 +39,10 @@ export function saveTrip(store: Store) {
   add('Book a hotel', { due: TODAY + 20, pickedFor: TODAY - 1 });
   add('Buy a travel book', { tier: 2, due: TODAY + 50 });
 }
+
+/** Gym 3 times a week, on days that the user picks. It was finished on Monday. */
+export function saveGym(store: Store) {
+  const projectId = store.saveProject(newProject({ name: 'Get fit', colour: 0, start: TODAY - 9, end: TODAY + 90, finishedWhen: 'I can do 10 pull-ups' }));
+  const habitId = store.saveTask(newTask({ projectId, title: 'Gym', timesAWeek: 3 }));
+  store.saveTask(newTask({ projectId, title: '', habitId, doneOn: TODAY - 2, earned: 0 }));
+}

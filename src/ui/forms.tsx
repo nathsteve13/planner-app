@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WEEK } from '../core/day';
 import {
-  type Checked, checkProject, checkTask, draftContribution, dueOf, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
+  type Checked, checkProject, checkTask, draftContribution, dueOf, type Kind, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
 } from '../core/drafts';
 import { parseNumber, parsePercent, percentText, plainNumber } from '../core/percent';
 import { TIERS } from '../core/plan';
@@ -106,6 +106,10 @@ function ColourChoice({ selected, onSelect }: { selected: number; onSelect: (col
   );
 }
 
+const KINDS: Kind[] = ['once', 'days', 'week'];
+const KIND_NAMES: Record<Kind, string> = { once: words.once, days: words.fixedDays, week: words.timesAWeek };
+const TIMES = [1, 2, 3, 4, 5, 6, 7];
+
 export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
   const { plan, day } = useData();
   const { store, navigator, say } = useDesk();
@@ -118,7 +122,9 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
   });
   const set = (change: Partial<TaskDraft>) => setDraft((now) => ({ ...now, ...change }));
   const { check, mistake } = useTries();
-  const once = !draft.repeats;
+  const once = draft.kind === 'once';
+  // A habit can change between its two kinds, but it never becomes a task that is done once.
+  const kinds = KINDS.filter((it) => !old || it !== 'once');
   const share = plan.equalShare(draft.projectId, id);
   const project = plan.project(draft.projectId);
   const due = project ? dueOf(draft, project, day) : day;
@@ -139,18 +145,31 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
             isOn={(index) => choices[index].id === draft.projectId}
             onPress={(index) => set({ projectId: choices[index].id })}
           />
+        </>
+      )}
+      {(!old || !once) && (
+        <>
           <Label>{words.howOften}</Label>
-          <Choice options={[words.once, words.repeat]} selected={once ? 0 : 1} onSelect={(index) => set({ repeats: index === 1 })} />
+          <Choice options={kinds.map((it) => KIND_NAMES[it])} selected={kinds.indexOf(draft.kind)} onSelect={(index) => set({ kind: kinds[index] })} />
         </>
       )}
       <Part show={once}>
         <DateField label={words.dueDate} value={due} onChange={(it) => set({ due: it })} />
+      </Part>
+      <Part show={draft.kind === 'week'}>
+        <Label>{words.timesAWeek}</Label>
+        <Choice options={TIMES.map(String)} selected={TIMES.indexOf(draft.timesAWeek)} onSelect={(index) => set({ timesAWeek: TIMES[index] })} />
+        <Dim kind="small" style={styles.tip}>
+          {words.timesHelp}
+        </Dim>
+      </Part>
+      <Part show={draft.kind !== 'days'}>
         <Label>{words.importance}</Label>
         <Choice options={words.tiers} selected={draft.tier} onSelect={(index) => set({ tier: TIERS[index] })} />
         <Label>{words.doIt}</Label>
         <WhenChoice pickedFor={draft.pickedFor} onChange={(pickedFor) => set({ pickedFor })} />
       </Part>
-      <Part show={!once}>
+      <Part show={draft.kind === 'days'}>
         <Label>{words.daysLabel}</Label>
         <Chips
           many
@@ -219,7 +238,7 @@ function Preview({ draft }: { draft: TaskDraft }) {
   const reached = parsePercent(draft.reached);
   const text = () => {
     if (part === null) return words.previewNotNumber;
-    if (draft.repeats) {
+    if (draft.kind !== 'once') {
       const times = plannedTimesOf(draft, plan, project, day);
       if (part === 0 || times === 0) return words.previewHabitXp;
       return words.previewHabit(times, shortDate(project.end, day), percentText(part / times), project.name);

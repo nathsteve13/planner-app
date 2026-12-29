@@ -111,7 +111,7 @@ async function main() {
       await picture('today');
       await tap('Pick for tomorrow');
       await icon('Practice test 3');
-      await icon('Book a hotel');
+      await icon('Gym');
       await picture('pick');
       await tap('Ready');
       await tap('Practice test 1');
@@ -142,6 +142,9 @@ async function main() {
       await icon('Due date, 14 Jun 2027');
       await picture('calendar');
       await icon('14 Jun 2027');
+      await tap('Times a week');
+      await picture('task-form-week');
+      await tap('Once');
       await tap('Yes, a number');
       await page.getByText('Save task').scrollIntoViewIfNeeded();
       await tap('Save task');
