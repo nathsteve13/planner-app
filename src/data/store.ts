@@ -1,9 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { type Day, planningDay } from '../core/day';
 import type { Percent } from '../core/percent';
-import { hasDays, isDone, Plan, type Project, type Task } from '../core/plan';
+import { hasDays, isDone, type Milestone, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
-import { fromProject, fromTask, prepare, type ProjectRow, type TaskRow, toProject, toTask } from './database';
+import {
+  fromMilestone, fromProject, fromTask, type MilestoneRow, prepare, type ProjectRow, type TaskRow, toMilestone, toProject, toTask,
+} from './database';
 
 /** What the screens show. A change makes a new one. */
 export interface Data {
@@ -45,6 +47,14 @@ export class Store {
   lookAtClock() {
     if (planningDay(this.now()) !== this.data.day) this.change(() => {});
   }
+
+  saveMilestone(milestone: Milestone): number {
+    return this.change(() => this.write('milestones', fromMilestone(milestone)));
+  }
+
+  /** Its projects stay. Until it is brought back, they belong to no milestone. */
+  deleteMilestone = (milestone: Milestone) => this.saveMilestone({ ...milestone, deletedOn: this.data.day });
+  bringBackMilestone = (milestone: Milestone) => this.saveMilestone({ ...milestone, deletedOn: null });
 
   /** Saves a new or changed project and returns its ID. */
   saveProject(project: Project): number {
@@ -102,15 +112,19 @@ export class Store {
     if (project.confirmedOn === null) this.saveProject({ ...project, confirmedOn: this.data.day });
   }
 
+  /** Stops a late project without its result. Everything that was finished stays. */
+  closeProject = (project: Project) => this.saveProject({ ...project, closedOn: this.data.day });
+  openProjectAgain = (project: Project) => this.saveProject({ ...project, closedOn: null });
   deleteProject = (project: Project) => this.saveProject({ ...project, deletedOn: this.data.day });
   bringBackProject = (project: Project) => this.saveProject({ ...project, deletedOn: null });
   deleteTask = (task: Task) => this.saveTask({ ...task, deletedOn: this.data.day });
   bringBackTask = (task: Task) => this.saveTask({ ...task, deletedOn: null });
 
   private eraseOldTexts() {
-    const { projects, tasks } = this.data.plan.toErase(this.data.day);
-    if (projects.length + tasks.length === 0) return;
+    const { milestones, projects, tasks } = this.data.plan.toErase(this.data.day);
+    if (milestones.length + projects.length + tasks.length === 0) return;
     this.change(() => {
+      for (const it of milestones) this.write('milestones', fromMilestone(it));
       // The details of a project type can hold texts too, so they go as well.
       for (const it of projects) this.write('projects', { ...fromProject(it), details: null });
       for (const it of tasks) this.write('tasks', { ...fromTask(it), details: null });
@@ -130,7 +144,8 @@ export class Store {
   /** Replaces everything. If anything goes wrong, the old data stays. */
   restore(backup: Backup) {
     this.change(() => {
-      this.db.execSync('DELETE FROM tasks; DELETE FROM projects');
+      this.db.execSync('DELETE FROM tasks; DELETE FROM projects; DELETE FROM milestones');
+      for (const it of backup.milestones) this.write('milestones', it);
       for (const it of backup.projects) this.write('projects', it);
       for (const it of backup.tasks) this.write('tasks', it);
     });
@@ -155,10 +170,10 @@ export class Store {
   }
 
   private read(): Data {
-    const { projects, tasks } = this.rows();
+    const { milestones, projects, tasks } = this.rows();
     const saved = this.db.getFirstSync<{ value: string }>('SELECT value FROM settings WHERE name = ?', LAST_BACKUP);
     return {
-      plan: new Plan(projects.map(toProject), tasks.map(toTask)),
+      plan: new Plan(projects.map(toProject), tasks.map(toTask), milestones.map(toMilestone)),
       day: planningDay(this.now()),
       lastBackup: saved ? Number(saved.value) : null,
     };
@@ -166,13 +181,14 @@ export class Store {
 
   private rows() {
     return {
+      milestones: this.db.getAllSync<MilestoneRow>('SELECT * FROM milestones ORDER BY id'),
       projects: this.db.getAllSync<ProjectRow>('SELECT * FROM projects ORDER BY id'),
       tasks: this.db.getAllSync<TaskRow>('SELECT * FROM tasks ORDER BY id'),
     };
   }
 
   /** Adds a row, or changes the one with the same ID. Columns that are not in [row], such as details, stay as they are. */
-  private write(table: 'projects' | 'tasks', row: Partial<ProjectRow> | Partial<TaskRow>): number {
+  private write(table: 'milestones' | 'projects' | 'tasks', row: Partial<MilestoneRow> | Partial<ProjectRow> | Partial<TaskRow>): number {
     const { id, ...rest } = row;
     const names = ['id', ...Object.keys(rest)];
     this.db.runSync(

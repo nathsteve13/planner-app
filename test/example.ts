@@ -1,5 +1,5 @@
-import { dayOf, WEEK } from '../src/core/day';
-import { newProject, newTask, type Task } from '../src/core/plan';
+import { type Day, dayOf, WEEK } from '../src/core/day';
+import { newMilestone, newProject, newTask, type Task } from '../src/core/plan';
 import type { Store } from '../src/data/store';
 
 // Invented examples. The day is Wednesday, 5 May 2027.
@@ -45,4 +45,21 @@ export function saveGym(store: Store) {
   const projectId = store.saveProject(newProject({ name: 'Get fit', colour: 0, start: TODAY - 9, end: TODAY + 90, finishedWhen: 'I can do 10 pull-ups' }));
   const habitId = store.saveTask(newTask({ projectId, title: 'Gym', timesAWeek: 3 }));
   store.saveTask(newTask({ projectId, title: '', habitId, doneOn: TODAY - 2, earned: 0 }));
+}
+
+/** Two years of milestones around the projects that are there already. */
+export function saveMilestones(store: Store) {
+  const add = (name: string, start: Day, end: Day, ifMissed: string) => store.saveMilestone(newMilestone({ name, start, end, ifMissed }));
+  const first = add('Speak and travel', dayOf(2027, 4, 1), dayOf(2027, 9, 30), 'Take the test in spring and travel after it.');
+  const second = add('Show my work', dayOf(2027, 10, 1), dayOf(2028, 4, 30), 'Show it online first.');
+  add('The big trip', dayOf(2028, 5, 1), dayOf(2028, 12, 31), '');
+  for (const it of store.data.plan.projects) if (it.name !== 'Get fit') store.saveProject({ ...it, milestoneId: first });
+  const later = (name: string, colour: number, start: Day, end: Day) =>
+    store.saveProject(newProject({ name, colour, start, end, finishedWhen: 'Ten people have seen it', milestoneId: second }));
+  const book = later('Photo book', 5, dayOf(2027, 10, 16), dayOf(2028, 1, 15));
+  later('Small exhibition', 3, dayOf(2027, 12, 1), dayOf(2028, 3, 31));
+  store.saveTask(newTask({ projectId: book, title: 'Choose 40 photos', due: dayOf(2027, 11, 20) }));
+  const { plan, day } = store.data;
+  const done = store.saveTask(newTask({ projectId: plan.projects[1].id, title: 'Buy a map', contribution: 35_000 }));
+  store.saveTask({ ...store.data.plan.finish(store.data.plan.task(done)!, day - 3) });
 }

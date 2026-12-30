@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Day, Weekday } from '../core/day';
 import { WEEK } from '../core/day';
-import { type Project, type Task, TIERS } from '../core/plan';
+import { type Milestone, type Project, type Task, TIERS } from '../core/plan';
 
 /**
  * Each step brings the database one version further. Never change a step that people already have:
@@ -46,6 +46,17 @@ export const STEPS = [
   UPDATE tasks SET due_day = day WHERE repeat = 0 AND habit_id IS NULL;
   UPDATE tasks SET day = NULL WHERE done_on IS NULL;`,
   'ALTER TABLE tasks ADD COLUMN times_a_week INTEGER;',
+  `CREATE TABLE milestones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    start_day INTEGER NOT NULL,
+    end_day INTEGER NOT NULL,
+    if_missed TEXT NOT NULL,
+    deleted_on INTEGER
+  );
+  ALTER TABLE projects ADD COLUMN milestone_id INTEGER;
+  ALTER TABLE projects ADD COLUMN share INTEGER;
+  ALTER TABLE projects ADD COLUMN closed_on INTEGER;`,
 ];
 
 export class NewerDatabase extends Error {}
@@ -64,6 +75,15 @@ export function prepare(db: SQLiteDatabase) {
 }
 
 /** A row as it is saved, in the table and in a backup. */
+export interface MilestoneRow {
+  id: number;
+  name: string;
+  start_day: Day;
+  end_day: Day;
+  if_missed: string;
+  deleted_on: Day | null;
+}
+
 export interface ProjectRow {
   id: number;
   type: string;
@@ -72,6 +92,9 @@ export interface ProjectRow {
   start_day: Day;
   end_day: Day;
   finished_when: string;
+  milestone_id: number | null;
+  share: number | null;
+  closed_on: Day | null;
   confirmed_on: Day | null;
   deleted_on: Day | null;
   /** What only this type of project knows, as JSON. */
@@ -104,6 +127,24 @@ export interface TaskRow {
   details: string | null;
 }
 
+export const toMilestone = (row: MilestoneRow): Milestone => ({
+  id: row.id,
+  name: row.name,
+  start: row.start_day,
+  end: row.end_day,
+  ifMissed: row.if_missed,
+  deletedOn: row.deleted_on,
+});
+
+export const fromMilestone = (it: Milestone): MilestoneRow => ({
+  id: it.id,
+  name: it.name,
+  start_day: it.start,
+  end_day: it.end,
+  if_missed: it.ifMissed,
+  deleted_on: it.deletedOn,
+});
+
 export const toProject = (row: ProjectRow): Project => ({
   id: row.id,
   type: row.type,
@@ -112,6 +153,9 @@ export const toProject = (row: ProjectRow): Project => ({
   start: row.start_day,
   end: row.end_day,
   finishedWhen: row.finished_when,
+  milestoneId: row.milestone_id,
+  share: row.share,
+  closedOn: row.closed_on,
   confirmedOn: row.confirmed_on,
   deletedOn: row.deleted_on,
 });
@@ -124,6 +168,9 @@ export const fromProject = (it: Project): Omit<ProjectRow, 'details'> => ({
   start_day: it.start,
   end_day: it.end,
   finished_when: it.finishedWhen,
+  milestone_id: it.milestoneId,
+  share: it.share,
+  closed_on: it.closedOn,
   confirmed_on: it.confirmedOn,
   deleted_on: it.deletedOn,
 });

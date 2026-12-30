@@ -31,6 +31,14 @@ export const weekday = (day: Day): Weekday => ((((day + 3) % 7) + 7) % 7) as Wee
 /** The Monday of the week of [day]. */
 export const weekStart = (day: Day): Day => day - weekday(day);
 
+/** The first day of each month from [from] to [to], and of the month after it. */
+export function monthStarts(from: Day, to: Day): Day[] {
+  const { year, month } = parts(from);
+  const starts = [dayOf(year, month, 1)];
+  while (starts[starts.length - 1] <= to) starts.push(dayOf(year, month + starts.length, 1));
+  return starts;
+}
+
 /** How many of the [repeat] days are in the period, with both ends. */
 export function countDays(repeat: readonly Weekday[], from: Day, to: Day): number {
   if (to < from) return 0;

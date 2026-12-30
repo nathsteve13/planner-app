@@ -132,7 +132,15 @@ async function main() {
       await picture('level');
       await icon('Close');
       await icon('Milestones');
-      await picture('projects');
+      await picture('milestones');
+      await tap('1 year');
+      await page.waitForTimeout(300);
+      await picture('milestones-year');
+      await icon('Speak and travel, from 1 Apr 2027 to 30 Sep 2027, 42.5% done');
+      await picture('milestone');
+      await tap('Edit milestone');
+      await picture('milestone-form');
+      await icon('Back');
       await tap('Language course');
       await picture('project');
       await icon('Add');
@@ -169,7 +177,10 @@ async function main() {
     await tap('Not finished yet');
     await icon('Milestones');
     await enlarge();
-    await picture('projects');
+    await picture('milestones');
+    await tap('Speak and travel');
+    await enlarge();
+    await picture('milestone');
     await tap('Language course');
     await enlarge();
     await picture('project');

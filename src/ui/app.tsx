@@ -7,11 +7,12 @@ import { isDone } from '../core/plan';
 import type { Store } from '../data/store';
 import { BackupScreen } from './backup-screen';
 import { DataContext, type Desk, DeskContext } from './desk';
-import { ProjectForm, TaskForm } from './forms';
+import { MilestoneForm, ProjectForm, TaskForm } from './forms';
 import { Message, type Note } from './message';
 import { type Place, Stage, tabOf, useNavigator } from './navigation';
 import { PickScreen } from './pick-screen';
-import { ProjectScreen, ProjectsScreen } from './project-screens';
+import { MilestoneScreen, MilestonesScreen } from './milestone-screens';
+import { ProjectScreen } from './project-screens';
 import { type Sheet, SheetHost } from './sheets';
 import { TabBar } from './tab-bar';
 import { ThemeContext, themes, useColours } from './theme';
@@ -124,16 +125,20 @@ function screenOf(place: Place) {
     case 'today':
       return <TodayScreen />;
     case 'milestones':
-      return <ProjectsScreen />;
+      return <MilestonesScreen />;
     case 'evaluate':
     case 'gym':
       return <EmptyTab tab={place.screen} />;
     case 'pick':
       return <PickScreen first={place.day} />;
+    case 'milestone':
+      return <MilestoneScreen id={place.id} />;
+    case 'milestoneForm':
+      return <MilestoneForm id={place.id} />;
     case 'project':
       return <ProjectScreen id={place.id} />;
     case 'projectForm':
-      return <ProjectForm id={place.id} />;
+      return <ProjectForm id={place.id} milestoneId={place.milestoneId} />;
     case 'taskForm':
       return <TaskForm id={place.id} projectId={place.projectId} />;
     case 'backup':

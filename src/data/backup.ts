@@ -1,9 +1,10 @@
 import { type Day, dayOf, parts } from '../core/day';
-import type { ProjectRow, TaskRow } from './database';
+import type { MilestoneRow, ProjectRow, TaskRow } from './database';
 
 /** All data of the app, checked. */
 export interface Backup {
   readonly day: Day;
+  readonly milestones: MilestoneRow[];
   readonly projects: ProjectRow[];
   readonly tasks: TaskRow[];
 }
@@ -11,8 +12,8 @@ export interface Backup {
 export type ReadBackup = { backup: Backup; problem?: undefined } | { problem: 'bad' | 'newer' };
 
 const APP = 'planner';
-/** In format 1, the day of an open task was its due date. Nobody had picked it. */
-const FORMAT = 2;
+/** In format 1, the day of an open task was its due date. Nobody had picked it. Format 3 added milestones. */
+const FORMAT = 3;
 
 export const dayCode = (day: Day): string => {
   const { year, month, date } = parts(day);
@@ -20,8 +21,8 @@ export const dayCode = (day: Day): string => {
 };
 
 /** Empty values are left out, which keeps the file small. */
-export const writeBackup = ({ day, projects, tasks }: Backup): string =>
-  JSON.stringify({ app: APP, format: FORMAT, day: dayCode(day), projects, tasks }, (_, value) => value ?? undefined);
+export const writeBackup = ({ day, milestones, projects, tasks }: Backup): string =>
+  JSON.stringify({ app: APP, format: FORMAT, day: dayCode(day), milestones, projects, tasks }, (_, value) => value ?? undefined);
 
 /** Checks every value before anything is replaced, because the file can come from anywhere. */
 export function readBackup(text: string): ReadBackup {
@@ -30,20 +31,37 @@ export function readBackup(text: string): ReadBackup {
     if (file.app !== APP) return { problem: 'bad' };
     const format = whole(file.format, 1);
     if (format > FORMAT) return { problem: 'newer' };
+    const milestones = format < 3 ? [] : list(file.milestones).map(readMilestone);
     const projects = list(file.projects).map(readProject);
     const tasks = list(file.tasks).map((it) => (format === 1 ? fromFormat1(readTask(it)) : readTask(it)));
+    const milestoneIds = new Set(milestones.map((it) => it.id));
     const projectIds = new Set(projects.map((it) => it.id));
     const taskIds = new Set(tasks.map((it) => it.id));
     const fits =
+      milestoneIds.size === milestones.length &&
+      projects.every((it) => it.milestone_id === null || milestoneIds.has(it.milestone_id)) &&
       projectIds.size === projects.length &&
       taskIds.size === tasks.length &&
       tasks.every((it) => projectIds.has(it.project_id) && (it.habit_id === null || taskIds.has(it.habit_id)));
     if (!fits) return { problem: 'bad' };
     const [, year, month, date] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(words(file.day)) ?? fail();
-    return { backup: { day: dayOf(+year, +month, +date), projects, tasks } };
+    return { backup: { day: dayOf(+year, +month, +date), milestones, projects, tasks } };
   } catch {
     return { problem: 'bad' };
   }
+}
+
+function readMilestone(value: unknown): MilestoneRow {
+  const row = record(value);
+  const milestone: MilestoneRow = {
+    id: whole(row.id, 1),
+    name: words(row.name),
+    start_day: day(row.start_day),
+    end_day: day(row.end_day),
+    if_missed: words(row.if_missed),
+    deleted_on: orNull(row.deleted_on, day),
+  };
+  return milestone.end_day >= milestone.start_day ? milestone : fail();
 }
 
 function readProject(value: unknown): ProjectRow {
@@ -56,6 +74,9 @@ function readProject(value: unknown): ProjectRow {
     start_day: day(row.start_day),
     end_day: day(row.end_day),
     finished_when: words(row.finished_when),
+    milestone_id: orNull(row.milestone_id, (it) => whole(it, 1)),
+    share: orNull(row.share, percent),
+    closed_on: orNull(row.closed_on, day),
     confirmed_on: orNull(row.confirmed_on, day),
     deleted_on: orNull(row.deleted_on, day),
     details: orNull(row.details, words),

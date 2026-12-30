@@ -1,65 +1,17 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FULL, percentText, plainNumber } from '../core/percent';
-import { DAYS_TO_BRING_BACK, hasDays, isDone, isHabit, type Plan, type Project, type Task } from '../core/plan';
+import { hasDays, isDone, isHabit, isLate, isOpen, type Plan, type Project, type Task } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Icon } from './icons';
 import { CountingText, Item, Press } from './motion';
 import { Button, Card, ColourDot, Dim, IconButton, ListRow, ProgressBar, Words } from './parts';
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, type, useColours } from './theme';
-import { Empty, gainText, Sky } from './today-screen';
+import { gainText, Sky } from './today-screen';
 import { dueText, inLine, repeatText, shortDate, weekText, words } from './words';
 
-/** The Milestones tab. Until milestones arrive in step 2, it lists the projects. */
-export function ProjectsScreen() {
-  const { plan, day } = useData();
-  const { store, navigator } = useDesk();
-  const { top } = useSafeAreaInsets();
-  const add = () => navigator.go({ screen: 'projectForm', id: 0 });
-  return (
-    <ScrollView contentContainerStyle={[styles.list, { paddingTop: top + EDGE }]}>
-      <Words kind="h1">{words.tabs.milestones}</Words>
-      {plan.projects.length === 0 ? (
-        <Empty tab="milestones">
-          <Button text={words.firstProject} onPress={add} />
-        </Empty>
-      ) : (
-        <>
-          <Words kind="h3" style={styles.firstTitle}>
-            {words.projects}
-          </Words>
-          {plan.projects.map((it) => (
-            <Item key={it.id}>
-              <ProjectRow project={it} />
-            </Item>
-          ))}
-          <Item>
-            <Button text={words.addProject} kind="second" onPress={add} style={styles.add} />
-          </Item>
-        </>
-      )}
-      {plan.deletedProjects.length > 0 && (
-        <Item>
-          <Words kind="h3" style={styles.title}>
-            {words.deletedProjects}
-          </Words>
-        </Item>
-      )}
-      {plan.deletedProjects.map((it) => (
-        <Item key={it.id} style={styles.deleted}>
-          <Card>
-            <Words kind="strong">{it.name}</Words>
-            <Dim kind="small">{words.deletedLeft(shortDate((it.deletedOn ?? day) + DAYS_TO_BRING_BACK, day))}</Dim>
-            <Button text={words.bringBack} kind="text" onPress={() => store.bringBackProject(it)} />
-          </Card>
-        </Item>
-      ))}
-    </ScrollView>
-  );
-}
-
-function ProjectRow({ project }: { project: Project }) {
+/** A project in a list, with its progress. */
+export function ProjectRow({ project }: { project: Project }) {
   const { plan, day } = useData();
   const { navigator } = useDesk();
   const { line } = useColours();
@@ -75,13 +27,19 @@ function ProjectRow({ project }: { project: Project }) {
         <Words kind="number">{words.percent(percentText(progress))}</Words>
       </View>
       <ProgressBar value={progress} colour={colour} />
-      <Dim kind="small">{stateOf(project, day)}</Dim>
+      <View style={styles.row}>
+        <Dim kind="small" style={styles.grow}>
+          {stateOf(project, day)}
+        </Dim>
+        {plan.milestone(project.milestoneId) && <Dim kind="small">{words.countsFor(percentText(plan.share(project)))}</Dim>}
+      </View>
     </Press>
   );
 }
 
 function stateOf(project: Project, day: number): string {
   if (project.confirmedOn !== null) return words.confirmed;
+  if (project.closedOn !== null) return words.closed;
   if (project.start > day) return words.starts(shortDate(project.start, day));
   if (project.end < day) return words.late;
   return words.until(shortDate(project.end, day));
@@ -96,6 +54,7 @@ export function ProjectScreen({ id }: { id: number }) {
   const progress = plan.progress(id);
   const open = plan.openTasks(id);
   const finished = plan.finishedTasks(id);
+  const milestone = plan.milestone(project.milestoneId);
   const missing = FULL - plan.plannedTotal(id);
   const newTask = () => navigator.go({ screen: 'taskForm', id: 0, projectId: id });
   return (
@@ -118,10 +77,17 @@ export function ProjectScreen({ id }: { id: number }) {
         <View style={styles.bar}>
           <ProgressBar value={progress} colour={projectColour(project.colour)} />
         </View>
+        {milestone && (
+          <Press smallest={0.985} onPress={() => navigator.go({ screen: 'milestone', id: milestone.id })} style={styles.part}>
+            <Dim kind="small">
+              {words.partOf(percentText(plan.share(project)), milestone.name, percentText(plan.milestoneProgress(milestone.id)))}
+            </Dim>
+          </Press>
+        )}
         <Item style={styles.goal}>
           <Goal project={project} onNewTask={newTask} />
         </Item>
-        {project.confirmedOn === null && (
+        {isOpen(project) && (
           <>
             <Item>
               <Words kind="h3" style={styles.title}>
@@ -166,8 +132,46 @@ export function ProjectScreen({ id }: { id: number }) {
 
 /** What finishes the project. At 100% it becomes the question if that is true. */
 function Goal({ project, onNewTask }: { project: Project; onNewTask: () => void }) {
-  const { plan } = useData();
-  const { store, open } = useDesk();
+  const { plan, day } = useData();
+  const { store, open, say } = useDesk();
+  const confirm = () => {
+    store.confirm(project);
+    open({ kind: 'complete', projectId: project.id });
+  };
+  if (project.closedOn !== null) {
+    return (
+      <Card>
+        <Words kind="strong">{words.closed}</Words>
+        <Dim>{words.closedText}</Dim>
+        <Button text={words.openAgain} kind="text" onPress={() => store.openProjectAgain(project)} />
+      </Card>
+    );
+  }
+  if (isLate(project, day) && !plan.isFull(project.id)) {
+    return (
+      <Card warm>
+        <Words kind="button">{words.passed(shortDate(project.end, day))}</Words>
+        <Words style={styles.question}>{words.passedText}</Words>
+        <Button
+          text={words.twoMoreWeeks}
+          onPress={() => {
+            store.saveProject({ ...project, end: day + 14 });
+            say(words.newEnd(shortDate(day + 14, day)), () => store.saveProject(project));
+          }}
+        />
+        <Button
+          text={words.closeProject}
+          kind="second"
+          style={styles.under}
+          onPress={() => {
+            store.closeProject(project);
+            say(words.closedNow, () => store.openProjectAgain(project));
+          }}
+        />
+        <Button text={words.alreadyTrue} kind="text" onPress={confirm} style={styles.under} />
+      </Card>
+    );
+  }
   if (plan.isFull(project.id) && project.confirmedOn === null) {
     return (
       <Card warm>
@@ -175,10 +179,7 @@ function Goal({ project, onNewTask }: { project: Project; onNewTask: () => void 
         <Words style={styles.question}>{project.finishedWhen}</Words>
         <Button
           text={words.yesTrue}
-          onPress={() => {
-            store.confirm(project);
-            open({ kind: 'complete', projectId: project.id });
-          }}
+          onPress={confirm}
         />
         <Button text={words.notYet} kind="text" onPress={onNewTask} style={styles.under} />
       </Card>
@@ -235,18 +236,16 @@ function FinishedTask({ task }: { task: Task }) {
 
 const styles = StyleSheet.create({
   page: { paddingBottom: 28 },
-  list: { paddingHorizontal: EDGE, paddingBottom: 28 },
   side: { paddingHorizontal: EDGE },
   grow: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   end: { textAlign: 'right' },
-  firstTitle: { marginTop: 14, marginBottom: 8 },
   title: { marginTop: 26, marginBottom: 11 },
   add: { marginTop: 14 },
   missing: { marginBottom: 12 },
-  deleted: { marginBottom: 10 },
   project: { borderTopWidth: 1, paddingVertical: 14, gap: 8 },
   bar: { marginTop: 9 },
+  part: { paddingVertical: 9, marginBottom: -9 },
   goal: { marginTop: 24 },
   question: { marginTop: 2, marginBottom: 12 },
   under: { marginTop: 8 },

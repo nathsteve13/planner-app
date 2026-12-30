@@ -18,7 +18,9 @@ These rules were agreed before the first code. Change them only when the owner d
 - A finished task keeps what it earned. Adding a task never lowers the project's %.
 - A habit has one % for all its planned days together. 0% means XP only.
 - A project stops at 100%. Then the app asks if the final result is true. Only a yes completes it.
-- Milestone % is each project's % × its share, added together.
+- A project can belong to one **milestone** and has a share of it, in %. Projects without a share divide the rest equally. Milestone % is each project's % × its share, added together. Example: 50% of a project with a share of 40%, and 100% of one with a share of 60%, give 80%.
+- The time line shows every milestone and project as a bar from its start to its end. The dark part is its progress.
+- A late project keeps everything. The user gives it 2 more weeks, closes it without a result, or says that the result is already true. A closed project can be opened again.
 - XP: 20 for a task, 40 when its result reaches the standard, 100 for a confirmed project. XP never goes down, except when the user undoes something.
 
 ## Day and mood
@@ -27,7 +29,7 @@ These rules were agreed before the first code. Change them only when the owner d
 - Tasks have no duration.
 - A task has a **due date**, the last day to finish it, and a **tier**: Must, Should or Could. Without a due date, the end of the project counts.
 - Neither puts a task on a day. A new task waits in the list, also when it comes from a file.
-- The user **picks** tasks for today or tomorrow, usually the evening before. The list shows the open tasks of all projects: first Must, then Should, then Could, and in each tier the earliest due date first.
+- The user **picks** tasks for today or tomorrow, usually the evening before. The list shows the open tasks of all projects: first Must, then Should, then Could, and in each tier the earliest due date first. Tasks of projects that have not started are behind one button.
 - Today and the widget show only the picked tasks and the habits of that day. A habit with fixed days comes by itself.
 - A habit can also have a **number of times a week** without fixed days, such as gym 3 times a week. It waits in the list with "1 of 3 this week", and the user picks its days. Skipping it gives no warning, the count starts at 0 on Monday, and more than the goal is a bonus.
 - Today warns about tasks that nobody picked and that are late or due in the next 2 days.

@@ -17,6 +17,7 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | Change tab | The screen slides toward the side of the new tab. The marker slides under the icon, and each icon has its own small move. |
 | Open or go back | The new screen comes from the right. Going back reverses it. |
 | Open a milestone | The view zooms in, and the buildings grow one after another. |
+| See the time line | The bars grow from their start, one after another. Another zoom stretches them and moves to today. |
 | Open or close a sheet | It slides up or down, and its lines follow. It can be pulled down to close. The + turns into a cross in the Add sheet. |
 | Press a button | It gets a little smaller under the finger. |
 | Finish a task | The check draws itself, a block flies to its building, then the block drops in and the numbers and bars count up. |

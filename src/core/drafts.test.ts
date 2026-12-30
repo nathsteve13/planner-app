@@ -77,9 +77,11 @@ test('editing the name of a habit keeps the value of one day', () => {
 });
 
 test('a project needs a name, a result and dates in the right order', () => {
-  const form: ProjectDraft = { id: 0, name: 'Run', colour: 0, start: day, end: day, finishedWhen: 'I finish the race' };
+  const form: ProjectDraft = { id: 0, name: 'Run', colour: 0, start: day, end: day, finishedWhen: 'I finish the race', milestoneId: null, share: '' };
   expect(checkProject(form)).toMatchObject({ value: { name: 'Run' } });
   expect(checkProject({ ...form, name: '' }).problem).toBe('noName');
   expect(checkProject({ ...form, finishedWhen: ' ' }).problem).toBe('noFinishedWhen');
   expect(checkProject({ ...form, end: day - 1 }).problem).toBe('endBeforeStart');
+  expect(checkProject({ ...form, milestoneId: 1, share: '12,5' })).toMatchObject({ value: { milestoneId: 1, share: 12_500 } });
+  expect(checkProject({ ...form, milestoneId: 1, share: '120' }).problem).toBe('badShare');
 });
