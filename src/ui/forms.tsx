@@ -69,7 +69,7 @@ export function ProjectForm({ id, milestoneId = null }: { id: number; milestoneI
     check(checkProject(draft, old), (project) => {
       const saved = store.saveProject(project);
       if (old) navigator.back();
-      else navigator.land(...(milestone ? [{ screen: 'milestone' as const, id: milestone.id }] : []), { screen: 'project', id: saved });
+      else navigator.land('milestones', ...(milestone ? [{ screen: 'milestone' as const, id: milestone.id }] : []), { screen: 'project', id: saved });
       say(old ? words.projectSaved : words.projectCreated);
     });
   return (
@@ -131,7 +131,7 @@ export function MilestoneForm({ id }: { id: number }) {
     check(checkMilestone(draft), (milestone) => {
       const saved = store.saveMilestone(milestone);
       if (old) navigator.back();
-      else navigator.land({ screen: 'milestone', id: saved });
+      else navigator.land('milestones', { screen: 'milestone', id: saved });
       say(old ? words.milestoneSaved : words.milestoneCreated);
     });
   return (

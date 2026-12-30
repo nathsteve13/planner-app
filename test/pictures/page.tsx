@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Store } from '../../src/data/store';
 import { App } from '../../src/ui/app';
-import { EVENING, saveGym, saveHabit, saveLanguageCourse, saveMilestones, saveTrip } from '../example';
+import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, saveMilestones, saveTrip } from '../example';
 import { showWidget } from './widget';
 
 // The whole app in a browser, only to take pictures of it. The database runs in take.js, which starts this page.
@@ -29,6 +29,7 @@ if (location.hash !== '#empty') saveHabit(store, saveLanguageCourse(store));
 if (!location.hash) {
   saveTrip(store);
   saveGym(store);
+  saveGymHistory(store);
   saveMilestones(store);
 }
 const root = document.getElementById('app')!;

@@ -3,7 +3,7 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 // @ts-expect-error The library does not export this. It makes what Android gets to draw.
 import { buildWidgetTree } from 'react-native-android-widget/lib/commonjs/api/build-widget-tree';
 import { testDatabase } from '../../test/database';
-import { EVENING, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
+import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
 import { newTask } from '../core/plan';
 import { Store } from '../data/store';
 import { widgetHandler } from './home-screen';
@@ -56,6 +56,15 @@ test('a task with a standard opens the app to ask for the result', async () => {
   saveLanguageCourse(store);
   await widget();
   expect(drawn).toContain('planner://result/1');
+  expect(drawn).not.toContain('FINISH');
+});
+
+test('the gym opens the app, because it needs sets', async () => {
+  saveGym(store);
+  saveGymHistory(store);
+  store.pick(store.data.gym!.habit.id, TODAY);
+  await widget();
+  expect(drawn).toContain('planner://gym');
   expect(drawn).not.toContain('FINISH');
 });
 

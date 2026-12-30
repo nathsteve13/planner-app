@@ -8,7 +8,15 @@ import { SHADE, useColours } from './theme';
 import { fullDate, monthName, weekdayName, words } from './words';
 
 /** A date with a calendar. Both phones get the same one, so the app needs no library for it. */
-export function DateField({ label, value, onChange }: { label: string; value: Day; onChange: (day: Day) => void }) {
+interface DateFieldProps {
+  label: string;
+  value: Day;
+  /** Later days can't be chosen. */
+  latest?: Day;
+  onChange: (day: Day) => void;
+}
+
+export function DateField({ label, value, latest = Infinity, onChange }: DateFieldProps) {
   const c = useColours();
   const [open, setOpen] = useState(false);
   return (
@@ -27,6 +35,7 @@ export function DateField({ label, value, onChange }: { label: string; value: Da
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} aria-label={words.close} />
           <Calendar
             value={value}
+            latest={latest}
             onChoose={(day) => {
               setOpen(false);
               onChange(day);
@@ -38,7 +47,7 @@ export function DateField({ label, value, onChange }: { label: string; value: Da
   );
 }
 
-function Calendar({ value, onChoose }: { value: Day; onChoose: (day: Day) => void }) {
+function Calendar({ value, latest, onChoose }: { value: Day; latest: Day; onChoose: (day: Day) => void }) {
   const c = useColours();
   const [shown, setShown] = useState(parts(value));
   const first = dayOf(shown.year, shown.month, 1);
@@ -70,8 +79,9 @@ function Calendar({ value, onChoose }: { value: Day; onChoose: (day: Day) => voi
               key={i}
               aria-label={fullDate(day)}
               aria-selected={day === value}
+              disabled={day > latest}
               onPress={() => onChoose(day)}
-              style={[styles.cell, day === value && { backgroundColor: c.primary }]}
+              style={[styles.cell, day === value && { backgroundColor: c.primary }, day > latest && styles.off]}
             >
               <Words colour={day === value ? c.onPrimary : c.ink}>{parts(day).date}</Words>
             </Press>
@@ -90,5 +100,6 @@ const styles = StyleSheet.create({
   month: { flex: 1, textAlign: 'center' },
   name: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 8 },
   days: { flexDirection: 'row', flexWrap: 'wrap' },
+  off: { opacity: 0.3 },
   cell: { width: `${100 / 7}%`, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

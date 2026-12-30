@@ -156,11 +156,12 @@ export const toProject = (row: ProjectRow): Project => ({
   milestoneId: row.milestone_id,
   share: row.share,
   closedOn: row.closed_on,
+  details: row.details,
   confirmedOn: row.confirmed_on,
   deletedOn: row.deleted_on,
 });
 
-export const fromProject = (it: Project): Omit<ProjectRow, 'details'> => ({
+export const fromProject = (it: Project): ProjectRow => ({
   id: it.id,
   type: it.type,
   name: it.name,
@@ -171,6 +172,7 @@ export const fromProject = (it: Project): Omit<ProjectRow, 'details'> => ({
   milestone_id: it.milestoneId,
   share: it.share,
   closed_on: it.closedOn,
+  details: it.details,
   confirmed_on: it.confirmedOn,
   deleted_on: it.deletedOn,
 });
@@ -197,10 +199,11 @@ export const toTask = (row: TaskRow): Task => ({
   doneOn: row.done_on,
   shareWhenDone: row.share_when_done,
   earned: row.earned,
+  details: row.details,
   deletedOn: row.deleted_on,
 });
 
-export const fromTask = (it: Task): Omit<TaskRow, 'details'> => ({
+export const fromTask = (it: Task): TaskRow => ({
   id: it.id,
   project_id: it.projectId,
   title: it.title,
@@ -219,5 +222,6 @@ export const fromTask = (it: Task): Omit<TaskRow, 'details'> => ({
   done_on: it.doneOn,
   share_when_done: it.shareWhenDone,
   earned: it.earned,
+  details: it.details,
   deleted_on: it.deletedOn,
 });

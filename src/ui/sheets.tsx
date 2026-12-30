@@ -6,6 +6,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { type Muscle } from '../core/exercises';
 import { FULL, parseNumber, type Percent, percentText, plainNumber } from '../core/percent';
 import {
   hasDays, isDone, isHabit, isWeekly, isOpen as isOpenProject, type Plan, reachedStandard, type Task, XP_PROJECT, XP_STANDARD_REACHED, XP_TASK, xpForLevel, xpOf,
@@ -17,6 +18,7 @@ import { addWidget } from '../widget/home-screen';
 import { exportAll } from './backup-screen';
 import { DataContext, useData, useDesk } from './desk';
 import { WhenChoice } from './pick-screen';
+import { MuscleSheet } from './gym/muscle-sheet';
 import { Confetti, CountingText, smooth } from './motion';
 import { Button, Card, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
 import { EDGE, GOLD, ON_GOLD, projectColour, SHADE, type, useColours } from './theme';
@@ -26,6 +28,7 @@ import { dueText, fullDate, repeatText, weekText, words } from './words';
 export type Sheet =
   | { kind: 'add' | 'menu' | 'level' | 'widget' }
   | { kind: 'restore'; backup: Backup }
+  | { kind: 'muscle'; muscle: Muscle }
   | { kind: 'task' | 'result'; taskId: number }
   | { kind: 'done'; rowId: number; before: Percent; newLevel: number | null }
   | { kind: 'complete' | 'delete'; projectId: number };
@@ -120,6 +123,8 @@ function contentOf(sheet: Sheet): ReactNode {
       return <WidgetSheet />;
     case 'level':
       return <LevelSheet />;
+    case 'muscle':
+      return <MuscleSheet muscle={sheet.muscle} />;
     case 'restore':
       return <RestoreSheet backup={sheet.backup} />;
     case 'task':
@@ -244,8 +249,9 @@ function LevelSheet() {
 }
 
 function TaskSheet({ id }: { id: number }) {
-  const { plan, day } = useData();
-  const { store, navigator, close, finish } = useDesk();
+  const { plan, day, gym } = useData();
+  const { store, navigator, close, finish, startGym } = useDesk();
+  const isGym = gym?.habit.id === id;
   const task = plan.task(id);
   const project = task && plan.project(task.projectId);
   if (!project) return null;
@@ -280,7 +286,10 @@ function TaskSheet({ id }: { id: number }) {
       <View style={styles.buttons}>
         {!isToday && <Dim style={styles.centre}>{words.notToday}</Dim>}
         {isToday && !plan.doneRow(task, day) && (
-          <Button text={standard === null ? words.finishNow : words.finishWithResult} onPress={() => finish(id)} />
+          <Button
+            text={isGym ? words.startSession : standard === null ? words.finishNow : words.finishWithResult}
+            onPress={() => (isGym ? startGym() : finish(id))}
+          />
         )}
         <Button
           text={words.editTask}
@@ -421,7 +430,8 @@ function DoneSheet({ rowId, before, newLevel }: { rowId: number; before: Percent
             onPress={() => {
               close();
               store.undo(row);
-              say(words.undone);
+              // A gym day has its sets inside, so it can come back.
+              say(words.undone, row.details ? () => store.restoreRow(row) : undefined);
             }}
           />
         )}

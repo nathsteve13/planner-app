@@ -9,6 +9,9 @@ export type Problem =
   | 'noFinishedWhen'
   | 'badShare'
   | 'noMilestoneName'
+  | 'noExerciseName'
+  | 'knownExercise'
+  | 'noMuscle'
   | 'noTitle'
   | 'noProject'
   | 'badContribution'
@@ -124,7 +127,7 @@ export function checkTask(draft: TaskDraft, plan: Plan, today: Day): Checked<Tas
   if (!title) return { problem: 'noTitle' };
   if (!project) return { problem: 'noProject' };
   if (draft.contribution.trim() && contribution === null) return { problem: 'badContribution' };
-  const same = { id: draft.id, projectId: draft.projectId, title };
+  const same = { id: draft.id, projectId: draft.projectId, title, details: old?.details ?? null };
   if (draft.kind !== 'once') {
     if (draft.kind === 'days' && draft.days.length === 0) return { problem: 'noDays' };
     const habit = { ...same, contribution: contribution ?? 0, plannedTimes: plannedTimesOf(draft, plan, project, today) };

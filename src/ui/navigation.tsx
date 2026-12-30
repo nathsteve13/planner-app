@@ -6,6 +6,7 @@ import type { Day } from '../core/day';
 import type { Data } from '../data/store';
 import { DataContext, useData } from './desk';
 import { smooth } from './motion';
+import type { PickTarget } from './gym/choose-screens';
 import { useColours } from './theme';
 
 // The app has few screens, so a list of open places does the job of a navigation library.
@@ -17,6 +18,12 @@ export const TABS: Tab[] = ['today', 'milestones', 'evaluate', 'gym'];
 export type Place =
   | { screen: Tab | 'backup' }
   | { screen: 'milestone' | 'milestoneForm' | 'project'; id: number }
+  | { screen: 'gymSession' | 'gymHistory' | 'exercises' | 'ownExercise' }
+  | { screen: 'gymSets' | 'exercise'; exercise: string }
+  | { screen: 'gymPick'; target: PickTarget }
+  | { screen: 'gymRoutine'; day?: number }
+  | { screen: 'gymLog'; id: number }
+  | { screen: 'gymDone'; rowId: number; newLevel: number | null }
   | { screen: 'pick'; day: Day }
   | { screen: 'projectForm'; id: number; milestoneId?: number }
   | { screen: 'taskForm'; id: number; projectId: number };
@@ -49,8 +56,10 @@ export interface Navigator {
   go: (place: Place) => void;
   back: () => void;
   tab: (tab: Tab) => void;
-  /** Opens something new with the milestones behind it, and not the form. */
-  land: (...places: Place[]) => void;
+  /** Opens something new with the tab behind it, and not the form. */
+  land: (tab: Tab, ...places: Place[]) => void;
+  /** Goes to a place beside this one, so Back returns to the same list. */
+  swap: (place: Place) => void;
 }
 
 export function useNavigator(): Navigator {
@@ -72,7 +81,8 @@ export function useNavigator(): Navigator {
           const step = TABS.indexOf(tab) - TABS.indexOf(tabOf(now) ?? tab);
           return { stack: [open({ screen: tab })], move: step > 0 ? 'right' : step < 0 ? 'left' : 'back' };
         }),
-      land: (...places) => setWay({ stack: [open({ screen: 'milestones' }), ...places.map(open)], move: 'forward' }),
+      land: (tab, ...places) => setWay({ stack: [open({ screen: tab }), ...places.map(open)], move: 'forward' }),
+      swap: (to) => setWay(({ stack }) => ({ stack: [...stack.slice(0, -1), open(to)], move: 'forward' })),
     }),
     [way, place],
   );
