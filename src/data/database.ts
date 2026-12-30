@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Day, Weekday } from '../core/day';
 import { WEEK } from '../core/day';
+import type { Note } from '../core/notes';
 import { type Milestone, type Project, type Task, TIERS } from '../core/plan';
 
 /**
@@ -57,6 +58,15 @@ export const STEPS = [
   ALTER TABLE projects ADD COLUMN milestone_id INTEGER;
   ALTER TABLE projects ADD COLUMN share INTEGER;
   ALTER TABLE projects ADD COLUMN closed_on INTEGER;`,
+  `CREATE TABLE notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day INTEGER NOT NULL,
+    category TEXT NOT NULL,
+    project_id INTEGER,
+    text TEXT NOT NULL,
+    improved INTEGER NOT NULL,
+    task_id INTEGER
+  );`,
 ];
 
 export class NewerDatabase extends Error {}
@@ -126,6 +136,37 @@ export interface TaskRow {
   deleted_on: Day | null;
   details: string | null;
 }
+
+export interface NoteRow {
+  id: number;
+  day: Day;
+  category: string;
+  project_id: number | null;
+  text: string;
+  /** 1 is improved, and 0 is still a problem. */
+  improved: number;
+  task_id: number | null;
+}
+
+export const toNote = (row: NoteRow): Note => ({
+  id: row.id,
+  day: row.day,
+  category: row.category,
+  projectId: row.project_id,
+  text: row.text,
+  improved: row.improved === 1,
+  taskId: row.task_id,
+});
+
+export const fromNote = (it: Note): NoteRow => ({
+  id: it.id,
+  day: it.day,
+  category: it.category,
+  project_id: it.projectId,
+  text: it.text,
+  improved: it.improved ? 1 : 0,
+  task_id: it.taskId,
+});
 
 export const toMilestone = (row: MilestoneRow): Milestone => ({
   id: row.id,

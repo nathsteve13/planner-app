@@ -4,6 +4,7 @@ import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
 import { EXAMPLE_DAYS } from '../core/gym';
+import { newNote } from '../core/notes';
 import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from '../data/backup';
 import { openBackup, saveBackup } from '../data/files';
@@ -398,6 +399,115 @@ describe('picking', () => {
     see('Nothing is picked yet.');
     await tap('1 task is late or due soon');
     see('due today, not finished yesterday');
+  });
+});
+
+describe('evaluating', () => {
+  const add = (text: string, category = 'Work', change = {}) => store.saveNote(newNote({ day: TODAY - 1, category, text, ...change }));
+
+  test('write a note from Today, for a project', async () => {
+    const projectId = saveLanguageCourse(store);
+    await show();
+    await tap('What should I improve?');
+    await tap('Save note');
+    see('Write one line first.');
+    await type('What should I improve?', ' I spoke too fast ');
+    await tap('English');
+    await tap('Language course');
+    await tap('Save note');
+    see('I spoke too fast');
+    expect(store.data.notes).toMatchObject([{ day: TODAY, text: 'I spoke too fast', category: 'English', projectId }]);
+  });
+
+  test('write a note about a task that I just finished', async () => {
+    const projectId = saveLanguageCourse(store);
+    saveHabit(store, projectId);
+    await show();
+    await tapIcon('Finish Learn 10 words');
+    await tap('Write a note');
+    await type('What should I improve?', 'Learn them in the morning');
+    await tap('Save note');
+    expect(store.data.notes).toMatchObject([{ projectId }]);
+  });
+
+  test('search my notes, also in one category', async () => {
+    add('I checked my phone during work');
+    add('My phone was next to the bed', 'Myself');
+    add('Too many meetings');
+    await show();
+    await tapIcon('Evaluate');
+    see('3 notes, 3 still a problem');
+    await type('Search notes', 'PHONE');
+    see('2 notes, 2 still a problem');
+    seeNot('Too many meetings');
+    await tap('Myself');
+    see('1 note, 1 still a problem');
+    await type('Search notes', 'xyz');
+    see('Nothing found');
+  });
+
+  test('add a category', async () => {
+    await show();
+    await tapIcon('Evaluate');
+    await tap('Add a category');
+    await type('Name', 'work');
+    await tap('Save category');
+    see('Write a new name.');
+    await type('Name', 'Health');
+    await tap('Save category');
+    expect(store.data.categories.at(-1)).toBe('Health');
+  });
+
+  test('mark a note as improved, make a task of it, and change it', async () => {
+    const projectId = saveLanguageCourse(store);
+    const id = add('I checked my phone during work');
+    await show();
+    await tapIcon('Evaluate');
+    await tapIcon('I checked my phone during work');
+    await tap('Improved');
+    await tap('Make it a task for tomorrow');
+    see('Write one small action.');
+    await type('One small action', 'Put my phone away');
+    await tap('Make it a task for tomorrow');
+    see('This is a task now, in Language course.');
+    const note = () => store.data.notes.find((it) => it.id === id)!;
+    expect(note().improved).toBe(true);
+    expect(plan().task(note().taskId!)).toMatchObject({ projectId, title: 'Put my phone away', pickedFor: TODAY + 1, contribution: 0 });
+    await tap('Edit note');
+    await type('What should I improve?', 'I checked my phone too often');
+    await tap('Save note');
+    expect(note().text).toBe('I checked my phone too often');
+  });
+
+  test('delete a note and bring it back', async () => {
+    add('Too many meetings');
+    const before = store.data.notes;
+    await show();
+    await tapIcon('Evaluate');
+    await tapIcon('Too many meetings');
+    await tap('Delete note');
+    expect(store.data.notes).toEqual([]);
+    await tap('Undo');
+    expect(store.data.notes).toEqual(before);
+  });
+
+  test('do the weekly review on Sunday', async () => {
+    saveLanguageCourse(store);
+    store.finish(tasks()[0].id, 8);
+    add('Too many meetings');
+    now = new Date(2027, 4, 9, 20);
+    store = new Store(database, () => now);
+    await show();
+    await tap('Start the weekly review');
+    see('+50%');
+    see('Too many meetings');
+    await type('What worked?', 'Tests before breakfast');
+    await type('What got in the way?', 'I slept late');
+    await tap('Save review');
+    expect(store.data.notes.slice(1)).toMatchObject([
+      { text: 'Tests before breakfast', improved: true, category: 'Myself' },
+      { text: 'I slept late', improved: false },
+    ]);
   });
 });
 

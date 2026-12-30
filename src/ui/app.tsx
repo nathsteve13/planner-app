@@ -12,6 +12,7 @@ import { ExercisesScreen, OwnExerciseForm, RoutineScreen } from './gym/choose-sc
 import { GymScreen } from './gym/gym-screen';
 import { ExerciseScreen, HistoryScreen, LogScreen } from './gym/history-screens';
 import { SessionDoneScreen, SessionScreen, SetsScreen } from './gym/session-screens';
+import { EvaluateScreen, NoteScreen, ReviewScreen } from './notes/note-screens';
 import { Message, type Note } from './message';
 import { type Place, Stage, tabOf, useNavigator } from './navigation';
 import { PickScreen } from './pick-screen';
@@ -20,7 +21,7 @@ import { ProjectScreen } from './project-screens';
 import { type Sheet, SheetHost } from './sheets';
 import { TabBar } from './tab-bar';
 import { ThemeContext, themes, useColours } from './theme';
-import { EmptyTab, TodayScreen } from './today-screen';
+import { TodayScreen } from './today-screen';
 
 export function App({ store }: { store: Store }) {
   const colours = useColorScheme() === 'dark' ? themes.dark : themes.light;
@@ -149,7 +150,11 @@ function screenOf(place: Place) {
     case 'milestones':
       return <MilestonesScreen />;
     case 'evaluate':
-      return <EmptyTab tab={place.screen} />;
+      return <EvaluateScreen />;
+    case 'note':
+      return <NoteScreen id={place.id} />;
+    case 'review':
+      return <ReviewScreen />;
     case 'gym':
       return <GymScreen />;
     case 'gymSession':

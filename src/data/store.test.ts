@@ -1,5 +1,6 @@
 import { testDatabase } from '../../test/database';
 import { dayOf, WEEK } from '../core/day';
+import { newNote } from '../core/notes';
 import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from './backup';
 import { prepare, STEPS } from './database';
@@ -68,6 +69,8 @@ test('a backup brings everything back, on a new phone too', () => {
   const milestoneId = store.saveMilestone(newMilestone({ name: 'Speak well', start: today, end: today + 90 }));
   store.saveProject({ ...store.data.plan.project(project)!, milestoneId, share: 40_000 });
   store.finish(task, 8.5);
+  store.addCategory('Health');
+  store.saveNote(newNote({ day: today, category: 'Health', text: 'Sleep before 11', projectId: project, improved: true }));
   const read = readBackup(store.export());
   if (read.problem) throw new Error(read.problem);
   expect(read.backup.day).toBe(today);
@@ -75,13 +78,14 @@ test('a backup brings everything back, on a new phone too', () => {
   other.restore(read.backup);
   expect(other.export()).toBe(store.export());
   expect(other.data.plan.xp).toBe(40);
+  expect(other.data.categories).toContain('Health');
 });
 
 test('a restore that fails keeps the old data', () => {
   const { store } = open();
   const before = store.export();
   const row = { ...JSON.parse(before).tasks[0], id: 1, title: null };
-  expect(() => store.restore({ day: today, milestones: [], projects: [], tasks: [row] })).toThrow();
+  expect(() => store.restore({ day: today, milestones: [], projects: [], tasks: [row], notes: [], categories: ['Work'] })).toThrow();
   expect(store.export()).toBe(before);
 });
 
@@ -92,7 +96,7 @@ test('wrong files are refused', () => {
   expect(readBackup('not a backup').problem).toBe('bad');
   expect(readBackup('null').problem).toBe('bad');
   expect(problem({ app: 'other' })).toBe('bad');
-  expect(problem({ format: 4 })).toBe('newer');
+  expect(problem({ format: 5 })).toBe('newer');
   expect(problem({ projects: [] })).toBe('bad'); // tasks without their project
   expect(problem({ tasks: [{ ...good.tasks[0], earned: 200_000 }] })).toBe('bad');
   expect(problem({ tasks: [good.tasks[0], good.tasks[0]] })).toBe('bad');
@@ -112,9 +116,10 @@ test('a deleted milestone keeps its projects, and its text is erased after 30 da
   expect(new Store(db, () => now).export()).not.toMatch(/Speak well|Try again/);
 });
 
-test('a backup of version 0.4 opens, without milestones', () => {
-  const { milestones, projects, ...old } = JSON.parse(open().store.export());
-  expect(milestones).toEqual([]);
+test('a backup of version 0.4 opens, without milestones and notes', () => {
+  const { milestones, projects, notes, categories, ...old } = JSON.parse(open().store.export());
+  expect([milestones, notes]).toEqual([[], []]);
+  expect(categories).toHaveLength(5);
   const read = readBackup(JSON.stringify({ ...old, format: 2, projects }));
   if (read.problem) throw new Error(read.problem);
   const store = new Store(testDatabase(), () => now);

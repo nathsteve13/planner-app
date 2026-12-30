@@ -19,6 +19,7 @@ import { exportAll } from './backup-screen';
 import { DataContext, useData, useDesk } from './desk';
 import { WhenChoice } from './pick-screen';
 import { MuscleSheet } from './gym/muscle-sheet';
+import { CategorySheet, NoteSheet } from './notes/note-sheets';
 import { Confetti, CountingText, smooth } from './motion';
 import { Button, Card, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
 import { EDGE, GOLD, ON_GOLD, projectColour, SHADE, type, useColours } from './theme';
@@ -28,6 +29,8 @@ import { dueText, fullDate, repeatText, weekText, words } from './words';
 export type Sheet =
   | { kind: 'add' | 'menu' | 'level' | 'widget' }
   | { kind: 'restore'; backup: Backup }
+  | { kind: 'note'; id: number; category?: string; projectId?: number }
+  | { kind: 'category' }
   | { kind: 'muscle'; muscle: Muscle }
   | { kind: 'task' | 'result'; taskId: number }
   | { kind: 'done'; rowId: number; before: Percent; newLevel: number | null }
@@ -123,6 +126,10 @@ function contentOf(sheet: Sheet): ReactNode {
       return <WidgetSheet />;
     case 'level':
       return <LevelSheet />;
+    case 'note':
+      return <NoteSheet {...sheet} />;
+    case 'category':
+      return <CategorySheet />;
     case 'muscle':
       return <MuscleSheet muscle={sheet.muscle} />;
     case 'restore':
@@ -142,7 +149,7 @@ function contentOf(sheet: Sheet): ReactNode {
 
 function AddSheet() {
   const { plan } = useData();
-  const { navigator, close } = useDesk();
+  const { navigator, open, close } = useDesk();
   const { place } = navigator;
   const project = place.screen === 'project' ? plan.project(place.id) : undefined;
   const here = project && isOpenProject(project) ? project.id : 0;
@@ -162,6 +169,7 @@ function AddSheet() {
           }}
         />
       )}
+      <ListRow title={words.note} subtitle={words.whatImprove} onPress={() => open({ kind: 'note', id: 0, projectId: here || undefined })} />
       <ListRow
         title={words.project}
         subtitle={words.addProjectText}
@@ -189,6 +197,14 @@ function MenuSheet() {
       <Words kind="h1" style={styles.title}>
         {words.menu}
       </Words>
+      <ListRow
+        title={words.weeklyReview}
+        subtitle={words.weeklyReviewText}
+        onPress={() => {
+          close();
+          navigator.go({ screen: 'review' });
+        }}
+      />
       <ListRow
         title={words.backup}
         subtitle={words.backupText}
@@ -425,6 +441,7 @@ function DoneSheet({ rowId, before, newLevel }: { rowId: number; before: Percent
         {isOpen && standard !== null && (
           <Button text={words.changeResult} kind="second" onPress={() => open({ kind: 'result', taskId: row.id })} />
         )}
+        <Button text={words.writeNote} kind="text" onPress={() => open({ kind: 'note', id: 0, projectId: project.id })} />
         {isOpen && (
           <Button
             text={words.undoFinish}
@@ -508,7 +525,7 @@ function DeleteSheet({ id }: { id: number }) {
 
 function RestoreSheet({ backup }: { backup: Backup }) {
   const desk = useDesk();
-  const { projects, tasks, day } = backup;
+  const { projects, tasks, notes, day } = backup;
   return (
     <>
       <Words kind="h1">{words.restoreTitle}</Words>
@@ -516,6 +533,7 @@ function RestoreSheet({ backup }: { backup: Backup }) {
       <ValueRow first name={words.madeOn} value={fullDate(day)} />
       <ValueRow name={words.projects} value={String(projects.filter((it) => it.deleted_on === null).length)} />
       <ValueRow name={words.tasks} value={String(tasks.filter((it) => it.deleted_on === null && it.habit_id === null).length)} />
+      {notes.length > 0 && <ValueRow name={words.notes} value={String(notes.length)} />}
       <View style={styles.buttons}>
         <Button text={words.exportFirst} kind="second" onPress={() => exportAll(desk)} />
         <Button

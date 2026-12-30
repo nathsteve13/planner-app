@@ -51,6 +51,15 @@ These rules were agreed before the first code. Change them only when the owner d
 - One muscle earns at most 15 points a week.
 - Going from level 1 to 2 needs 4 points, from 2 to 3 needs 8, and so on.
 
+## Evaluation notes
+
+- A note is one line about what to do better, with one category and, if the user wants, a project. It takes one tap from Today, from the + button, or after finishing a task.
+- The first categories are Work, English, Study, Gym and Myself. The user can add more.
+- The search finds notes that have every word, in any order. Capital letters and accents do not matter.
+- A note is *Still a problem* until the user says *Improved*.
+- A note can become a small task for tomorrow. It gives XP and changes no project.
+- The weekly review shows the week from Monday, and Today offers it on Sunday. On a Monday it still shows the week before. It lists the notes of the last two weeks that are still a problem.
+
 ## Home screen widget
 
 - It shows the tasks of today. When not all of them fit, the open ones come first.

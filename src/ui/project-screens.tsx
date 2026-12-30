@@ -1,8 +1,10 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { findNotes } from '../core/notes';
 import { FULL, percentText, plainNumber } from '../core/percent';
 import { hasDays, isDone, isHabit, isLate, isOpen, type Plan, type Project, type Task } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Icon } from './icons';
+import { NoteRow } from './notes/note-screens';
 import { CountingText, Item, Press } from './motion';
 import { Button, Card, ColourDot, Dim, IconButton, ListRow, ProgressBar, Words } from './parts';
 import { doneSheet } from './sheets';
@@ -46,7 +48,7 @@ function stateOf(project: Project, day: number): string {
 }
 
 export function ProjectScreen({ id }: { id: number }) {
-  const { plan } = useData();
+  const { plan, notes: allNotes } = useData();
   const { navigator } = useDesk();
   const { onSky, ink } = useColours();
   const project = plan.project(id);
@@ -55,6 +57,7 @@ export function ProjectScreen({ id }: { id: number }) {
   const open = plan.openTasks(id);
   const finished = plan.finishedTasks(id);
   const milestone = plan.milestone(project.milestoneId);
+  const notes = findNotes(allNotes.filter((it) => it.projectId === id), '', null);
   const missing = FULL - plan.plannedTotal(id);
   const newTask = () => navigator.go({ screen: 'taskForm', id: 0, projectId: id });
   return (
@@ -120,6 +123,18 @@ export function ProjectScreen({ id }: { id: number }) {
         {finished.map((it) => (
           <Item key={it.id}>
             <FinishedTask task={it} />
+          </Item>
+        ))}
+        {notes.length > 0 && (
+          <Item>
+            <Words kind="h3" style={styles.title}>
+              {words.evaluationNotes}
+            </Words>
+          </Item>
+        )}
+        {notes.map((it) => (
+          <Item key={`note ${it.id}`}>
+            <NoteRow note={it} />
           </Item>
         ))}
         <Item style={styles.edit}>

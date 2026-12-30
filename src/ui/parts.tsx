@@ -119,7 +119,7 @@ export function Choice({ options, selected, onSelect }: { options: string[]; sel
 }
 
 /** Buttons for a choice from a list. With [many], more than one can be on. */
-export function Chips({ names, isOn, many = false, onPress }: { names: string[]; isOn: (index: number) => boolean; many?: boolean; onPress: (index: number) => void }) {
+export function Chips({ names, isOn, many = false, onPress }: { names: readonly string[]; isOn: (index: number) => boolean; many?: boolean; onPress: (index: number) => void }) {
   return (
     <View style={styles.chips} role={many ? undefined : 'radiogroup'}>
       {names.map((name, index) => (
@@ -159,10 +159,12 @@ interface FieldProps {
   hint?: string;
   number?: boolean;
   focus?: boolean;
+  /** More lines, for a whole sentence. */
+  long?: boolean;
   onChange: (value: string) => void;
 }
 
-export function Field({ label, value, hint, number = false, focus = false, onChange }: FieldProps) {
+export function Field({ label, value, hint, number = false, focus = false, long = false, onChange }: FieldProps) {
   const c = useColours();
   const [active, setActive] = useState(false);
   return (
@@ -174,7 +176,9 @@ export function Field({ label, value, hint, number = false, focus = false, onCha
         onChangeText={onChange}
         placeholder={hint}
         placeholderTextColor={c.dim}
-        maxLength={MAX_TEXT}
+        maxLength={long ? 5 * MAX_TEXT : MAX_TEXT}
+        multiline={long}
+        submitBehavior="blurAndSubmit"
         inputMode={number ? 'decimal' : 'text'}
         autoCapitalize="sentences"
         autoFocus={focus}
@@ -182,7 +186,7 @@ export function Field({ label, value, hint, number = false, focus = false, onCha
         onFocus={() => setActive(true)}
         onBlur={() => setActive(false)}
         selectionColor={c.primary}
-        style={[type.body, styles.field, styles.input, { color: c.ink, borderColor: active ? c.primary : c.fieldBorder }]}
+        style={[type.body, styles.field, styles.input, { color: c.ink, borderColor: active ? c.primary : c.fieldBorder }, long && styles.long]}
       />
     </View>
   );
@@ -332,6 +336,7 @@ const styles = StyleSheet.create({
   label: { marginTop: 18, marginBottom: 7 },
   field: { minHeight: 56, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 14 },
   // A line height moves the text inside a field on Android.
+  long: { minHeight: 84, height: undefined, paddingTop: 13, paddingBottom: 13, textAlignVertical: 'top' },
   input: { lineHeight: undefined, paddingVertical: 0 },
   mistake: { marginTop: 10 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 57, paddingVertical: 9, borderTopWidth: 1 },

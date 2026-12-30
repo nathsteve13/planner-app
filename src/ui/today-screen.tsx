@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Day } from '../core/day';
+import { type Day, weekday } from '../core/day';
 import { percentText, plainNumber } from '../core/percent';
 import { DUE_SOON, hasDays, isDone, type Plan, type Task, XP_TASK } from '../core/plan';
 import { useData, useDesk } from './desk';
@@ -9,6 +9,7 @@ import { Icon, type IconName } from './icons';
 import { Item, Press } from './motion';
 import type { Tab } from './navigation';
 import { Button, Card, CheckBox, Dim, IconButton, TierTag, Words } from './parts';
+import { NoteRow } from './notes/note-screens';
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, useColours } from './theme';
 import { dueText, longDate, weekText, words } from './words';
@@ -65,10 +66,36 @@ export function TodayScreen() {
             {picked.length > 0 && <Button text={words.pickToday} kind="text" onPress={() => pick(day)} />}
             <Button text={forTomorrow > 0 ? words.pickedTomorrow(forTomorrow) : words.pickTomorrow} kind="second" onPress={() => pick(day + 1)} />
           </Item>
+          <Evaluate />
         </>
       )}
     </ScrollView>
   );
+}
+
+/** The notes of today, one tap to write another, and on Sunday the weekly review. */
+function Evaluate() {
+  const { notes, day } = useData();
+  const { open, navigator } = useDesk();
+  const c = useColours();
+  return [
+    <Item key="title" style={styles.title}>
+      <Words kind="h3">{words.evaluateToday}</Words>
+    </Item>,
+    ...notes
+      .filter((it) => it.day === day)
+      .map((it) => (
+        <Item key={it.id} style={styles.side}>
+          <NoteRow note={it} />
+        </Item>
+      )),
+    <Item key="write" style={styles.tomorrow}>
+      <Press smallest={0.985} onPress={() => open({ kind: 'note', id: 0 })} style={[styles.write, { borderColor: c.fieldBorder }]}>
+        <Dim>{words.whatImprove}</Dim>
+      </Press>
+      {weekday(day) === 6 && <Button text={words.startReview} kind="second" onPress={() => navigator.go({ screen: 'review' })} />}
+    </Item>,
+  ];
 }
 
 /** Tasks that wait in the list and should not be forgotten. */
@@ -191,17 +218,8 @@ export function Empty({ tab, children }: { tab: Tab; children?: ReactNode }) {
   );
 }
 
-export function EmptyTab({ tab }: { tab: 'evaluate' }) {
-  const { top } = useSafeAreaInsets();
-  return (
-    <ScrollView contentContainerStyle={{ padding: EDGE, paddingTop: top + EDGE }}>
-      <Words kind="h1">{words.tabs[tab]}</Words>
-      <Empty tab={tab} />
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
+  write: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
   page: { paddingBottom: 28 },
   grow: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },

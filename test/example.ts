@@ -1,5 +1,6 @@
 import { type Day, dayOf, WEEK } from '../src/core/day';
 import { EXAMPLE_DAYS, KG, type OpenSession } from '../src/core/gym';
+import { newNote, type Note } from '../src/core/notes';
 import { newMilestone, newProject, newTask, type Task } from '../src/core/plan';
 import type { Store } from '../src/data/store';
 
@@ -69,6 +70,15 @@ export function saveGymHistory(store: Store) {
   train(12, 'Day B', [{ id: 'squat', sets: sets(4, 50, 8) }, { id: 'rdl', sets: sets(3, 40, 10) }, { id: 'lunge', sets: sets(3, 0, 10) }]);
   train(9, 'Day C', [{ id: 'pulldown', sets: sets(4, 35, 10) }, { id: 'curl', sets: sets(3, 10, 12) }, { id: 'plank', sets: sets(3, 0, 40) }]);
   train(6, 'Day A', dayA(42.5));
+}
+
+export function saveNotes(store: Store) {
+  const add = (ago: number, category: string, text: string, change: Partial<Note> = {}) => store.saveNote(newNote({ day: TODAY - ago, category, text, ...change }));
+  const project = store.data.plan.projects[0].id;
+  add(9, 'Work', 'I said yes to three meetings that I did not need');
+  add(5, 'Myself', 'My phone was next to the bed, and I slept late', { improved: true });
+  add(1, 'English', 'I stopped speaking when I did not know a word', { projectId: project });
+  add(0, 'Work', 'I checked my phone during deep work');
 }
 
 /** Two years of milestones around the projects that are there already. */

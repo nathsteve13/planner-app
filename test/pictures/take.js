@@ -165,6 +165,23 @@ async function main() {
   }
 
   for (const colorScheme of ['light', 'dark']) {
+    await way(`${colorScheme}-notes`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
+      await page.getByText('Evaluate today').scrollIntoViewIfNeeded();
+      await picture('-today');
+      await icon('Evaluate');
+      await type('Search notes', 'phone');
+      await picture('');
+      await icon('I checked my phone during deep work');
+      await tap('Improved');
+      await picture('-one');
+      await icon('Back');
+      await tap('Write a note');
+      await picture('-new');
+      await page.mouse.click(180, 20);
+      await page.waitForTimeout(300);
+      await tap('Weekly review');
+      await picture('-review');
+    });
     await way(`${colorScheme}-gym`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
       await icon('Gym');
       await picture('');
