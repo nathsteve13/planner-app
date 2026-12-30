@@ -169,7 +169,16 @@ done
 if adb shell pidof "$id" >/dev/null; then echo "Note: Android did not close the app before the widget test."; fi
 adb exec-out screencap -p >shots/widget.png
 tap "Finish Learn 10 words"
+first=$place
 sleep 8
+# The first tap tells the widget library the real size of the widget. If the drawing was a little off, the library
+# draws it again and drops that tap, so it never finishes the wrong task. Then the task has moved, and a second tap
+# must work. A tap that is lost while nothing moved is still a failure.
+if place=$(find_on_screen "Finish Learn 10 words") && [[ $place != "$first" ]]; then
+    echo "Note: the first tap only corrected the size of the widget: $first is now $place."
+    tap "Finish Learn 10 words"
+    sleep 8
+fi
 wait_for "Learn 10 words, done"
 adb exec-out screencap -p >shots/widget-done.png
 adb shell am start -W -n "$id/.MainActivity"
