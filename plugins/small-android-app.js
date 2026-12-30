@@ -1,4 +1,6 @@
-const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
+const { appendFileSync, readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { withAppBuildGradle, withDangerousMod, withGradleProperties } = require('expo/config-plugins');
 
 /** Every phone since about 2012 has one of these two kinds of processor. */
 const PHONES = 'armeabi-v7a,arm64-v8a';
@@ -18,6 +20,9 @@ const SETTINGS = {
   'org.gradle.jvmargs': '-Xmx3g -XX:MaxMetaspaceSize=1g',
   EX_DEV_CLIENT_NETWORK_INSPECTOR: 'false',
 };
+
+/** expo-gl finds this code only by its name while the app runs, so R8 can't see that it is used. Without this, 3D closes the app. */
+const KEEP = '\n-keep class expo.modules.gl.** { *; }\n';
 
 /** Makes one file for each kind of processor. A file for both would be twice as big. */
 const ONE_FILE_EACH = `android {
@@ -45,6 +50,14 @@ module.exports = (config) => {
     for (const [key, value] of Object.entries(SETTINGS)) it.modResults.push({ type: 'property', key, value });
     return it;
   });
+  config = withDangerousMod(config, [
+    'android',
+    (it) => {
+      const rules = join(it.modRequest.platformProjectRoot, 'app/proguard-rules.pro');
+      if (!readFileSync(rules, 'utf8').includes(KEEP)) appendFileSync(rules, KEEP);
+      return it;
+    },
+  ]);
   return withAppBuildGradle(config, (it) => {
     const isTest = it.android.package.endsWith('.trial');
     const release = /(release \{[^}]*?)signingConfig signingConfigs\.debug/;
