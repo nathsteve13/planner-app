@@ -13,6 +13,7 @@ import { ExercisesScreen, OwnExerciseForm, RoutineScreen } from './gym/choose-sc
 import { GymScreen } from './gym/gym-screen';
 import { ExerciseScreen, HistoryScreen, LogScreen } from './gym/history-screens';
 import { SessionDoneScreen, SessionScreen, SetsScreen } from './gym/session-screens';
+import { ImportScreen } from './import-screen';
 import { EvaluateScreen, NoteScreen, ReviewScreen } from './notes/note-screens';
 import { Message, type Note } from './message';
 import { type Place, Stage, tabOf, useNavigator } from './navigation';
@@ -147,7 +148,7 @@ function Planner({ store }: { store: Store }) {
   );
 }
 
-const FORMS: Place['screen'][] = ['projectForm', 'taskForm', 'milestoneForm', 'pick', 'gymPick', 'ownExercise'];
+const FORMS: Place['screen'][] = ['projectForm', 'taskForm', 'milestoneForm', 'pick', 'gymPick', 'ownExercise', 'import'];
 
 function screenOf(place: Place) {
   switch (place.screen) {
@@ -159,6 +160,8 @@ function screenOf(place: Place) {
       return <EvaluateScreen />;
     case 'note':
       return <NoteScreen id={place.id} />;
+    case 'import':
+      return <ImportScreen />;
     case 'review':
       return <ReviewScreen />;
     case 'gym':
@@ -182,7 +185,7 @@ function screenOf(place: Place) {
     case 'exercise':
       return <ExerciseScreen id={place.exercise} />;
     case 'ownExercise':
-      return <OwnExerciseForm />;
+      return <OwnExerciseForm id={place.exercise} />;
     case 'pick':
       return <PickScreen first={place.day} />;
     case 'milestone':

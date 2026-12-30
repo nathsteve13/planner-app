@@ -105,7 +105,7 @@ export function Choice({ options, selected, onSelect }: { options: string[]; sel
   return (
     <View style={[styles.choice, { backgroundColor: c.soft }]}>
       <View style={styles.row} role="radiogroup" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <Animated.View style={[styles.marker, { width: one, backgroundColor: c.primary }, marker]} />
+        {selected >= 0 && <Animated.View style={[styles.marker, { width: one, backgroundColor: c.primary }, marker]} />}
         {options.map((option, index) => (
           <Press key={option} smallest={0.97} role="radio" aria-checked={index === selected} onPress={() => onSelect(index)} style={styles.option}>
             <Words kind="label" colour={index === selected ? c.onPrimary : c.dim} style={styles.centre}>
@@ -161,10 +161,11 @@ interface FieldProps {
   focus?: boolean;
   /** More lines, for a whole sentence. */
   long?: boolean;
+  maxLength?: number;
   onChange: (value: string) => void;
 }
 
-export function Field({ label, value, hint, number = false, focus = false, long = false, onChange }: FieldProps) {
+export function Field({ label, value, hint, number = false, focus = false, long = false, maxLength, onChange }: FieldProps) {
   const c = useColours();
   const [active, setActive] = useState(false);
   return (
@@ -176,7 +177,7 @@ export function Field({ label, value, hint, number = false, focus = false, long 
         onChangeText={onChange}
         placeholder={hint}
         placeholderTextColor={c.dim}
-        maxLength={long ? 5 * MAX_TEXT : MAX_TEXT}
+        maxLength={maxLength ?? (long ? 5 * MAX_TEXT : MAX_TEXT)}
         multiline={long}
         submitBehavior="blurAndSubmit"
         inputMode={number ? 'decimal' : 'text'}

@@ -105,6 +105,7 @@ export function LogScreen({ id }: { id: number }) {
 
 /** Drawings, the best set, and every time that the user did this exercise. */
 export function ExerciseScreen({ id }: { id: string }) {
+  const { navigator } = useDesk();
   const { gym, day } = useData();
   if (!gym) return null;
   const exercise = gym.exercise(id);
@@ -122,6 +123,8 @@ export function ExerciseScreen({ id }: { id: string }) {
   return (
     <Page title={exercise.name}>
       <Poses id={id} />
+      {exercise.main.length === 0 && <Dim style={styles.gap}>{words.noMuscles}</Dim>}
+      {gym.routine.own[id] && <Button text={words.editExercise} kind="text" onPress={() => navigator.go({ screen: 'ownExercise', exercise: id })} />}
       <View style={styles.under} />
       <ValueRow first name={words.bestSet} value={best ? setText(best, exercise) : words.notYetDone} />
       {bests.length > 1 && (

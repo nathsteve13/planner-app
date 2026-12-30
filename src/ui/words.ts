@@ -1,5 +1,6 @@
 import { type Day, parts, WEEK, type Weekday, weekday } from '../core/day';
 import type { Problem } from '../core/drafts';
+import type { FileMistake, FileProblem, Where } from '../core/plan-file';
 import type { Muscle } from '../core/exercises';
 import type { Plan, Task } from '../core/plan';
 
@@ -179,6 +180,39 @@ export const words = {
   whatInTheWay: 'What got in the way?',
   saveReview: 'Save review',
   reviewSaved: 'Review saved',
+  editExercise: 'Edit exercise',
+  noMuscles: 'This exercise has no muscles yet, so it gives no points. Tap Edit exercise to choose them.',
+  importPlan: 'Import a plan',
+  importText: 'From a JSON file or pasted text',
+  importHelp: 'Choose a file or paste your plan. You can ask an AI to write it like the example. Nothing is saved until you tap Import.',
+  chooseFile: 'Choose a file',
+  planText: 'Or paste it here',
+  useExample: 'Show the example',
+  checkPlan: 'Check it',
+  fixFirst: 'Fix this first',
+  moreMistakes: (count: number) => `And ${count} more.`,
+  found: 'Found',
+  gymDays: 'Gym days',
+  updates: 'Updates',
+  unknownExercise: (name: string) => `“${name}” is not in the exercise list`,
+  useThis: (name: string) => `Use ${name}`,
+  addAsNew: 'Add as new',
+  youHave: (name: string) => `You already have “${name}”`,
+  finishedStay: 'Finished tasks and records always stay.',
+  updateIt: 'Update it',
+  addNewOne: 'Add a new one',
+  replaceRoutine: 'Your gym routine will be replaced. Your sessions stay.',
+  chooseAbove: 'Choose above first',
+  importNow: 'Import',
+  imported: 'Plan imported',
+  cannotRead: 'This file cannot be read.',
+  inFile: ({ kind, number, name, task, day, exercise }: Where) =>
+    [
+      name ?? `${kind === 'project' ? 'Project' : 'Milestone'} ${number}`,
+      ...(task ? [`task ${task}`] : []),
+      ...(day ? [`day ${day}`] : []),
+      ...(exercise ? [`exercise ${exercise}`] : []),
+    ].join(', '),
   whichGym: 'Which one is your gym?',
   aWeek: (times: number) => `${times} times a week`,
   newGym: 'Start a new gym project',
@@ -492,6 +526,33 @@ export const muscleNames: Record<Muscle, string> = {
   hamstrings: 'Hamstrings',
   calves: 'Calves',
 };
+
+const fileProblems: Record<FileProblem, (field: string) => string> = {
+  empty: () => 'There is no text. Choose a file, paste your plan, or show the example.',
+  notJson: () => 'This is not valid JSON. Look for a missing comma, quote or bracket.',
+  isBackup: () => 'This is a backup of the app. Open it in Menu, Backup and storage, with “Restore from a file”.',
+  format: () => 'The file must begin with "format": 1.',
+  nothing: () => 'The file has no "milestones" and no "projects".',
+  object: () => 'It must be in { }.',
+  name: () => '"name" is missing.',
+  type: () => '"type" must be "custom" or "gym".',
+  date: (field) => `"${field}" must be a date, such as "2027-05-05".`,
+  order: () => '"end" is before "start".',
+  missing: (field) => `"${field}" is missing.`,
+  list: (field) => `"${field}" must be a list in [ ].`,
+  percent: (field) => `"${field}" must be a number from 0 to 100.`,
+  number: (field) => `"${field}" is not a number that fits.`,
+  tier: () => '"tier" must be "must", "should" or "could".',
+  repeat: () => '"repeat" must be "daily" or a list of days, such as ["monday", "friday"].',
+  times: () => '"times_a_week" must be a number from 1 to 7.',
+  standard: () => '"standard" must be a number, and it needs "if_reached".',
+  exercise: () => 'It needs a "name", "sets", and "reps" or "seconds".',
+  muscle: (field) => `"${field}" has a muscle that the app does not know.`,
+  milestone: (field) => `The milestone “${field}” has no dates. Add it to "milestones".`,
+  twice: (field) => `“${field}” is there twice.`,
+  twoGyms: () => 'The file has two gyms. The app has one.',
+};
+export const fileProblemText = ({ what, field = '' }: FileMistake) => fileProblems[what](field);
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = [

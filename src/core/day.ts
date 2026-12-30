@@ -25,6 +25,19 @@ export function parts(day: Day) {
   return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, date: date.getUTCDate() };
 }
 
+/** Such as "2027-05-05", for files. */
+export const dayCode = (day: Day): string => {
+  const { year, month, date } = parts(day);
+  return `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+};
+
+/** Undefined when the text is not a real date from 1970 on. */
+export function dayFromCode(text: string): Day | undefined {
+  const [, year, month, date] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text) ?? [];
+  const day = dayOf(Number(year), Number(month), Number(date));
+  return day >= 0 && dayCode(day) === text ? day : undefined;
+}
+
 /** 1 January 1970 was a Thursday. */
 export const weekday = (day: Day): Weekday => ((((day + 3) % 7) + 7) % 7) as Weekday;
 

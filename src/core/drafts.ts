@@ -155,9 +155,14 @@ export function plannedTimesOf(draft: TaskDraft, plan: Plan, project: Project, t
   const old = plan.task(draft.id);
   const isWeek = draft.kind === 'week';
   if (old && (isWeek ? old.timesAWeek === draft.timesAWeek : hasDays(old) && sameDays(old.repeat, draft.days))) return old.plannedTimes;
+  return plan.habitDays(draft.id) + timesUntilEnd(project, today, isWeek ? draft.timesAWeek : draft.days);
+}
+
+/** How often a habit comes from today to the end of its project. */
+export function timesUntilEnd(project: Pick<Project, 'start' | 'end'>, today: Day, habit: number | readonly Weekday[]): number {
   const from = Math.max(today, project.start);
-  const weeks = Math.max(0, Math.ceil((project.end - from + 1) / 7));
-  return plan.habitDays(draft.id) + (isWeek ? weeks * draft.timesAWeek : countDays(draft.days, from, project.end));
+  if (typeof habit !== 'number') return countDays(habit, from, project.end);
+  return Math.max(0, Math.ceil((project.end - from + 1) / 7)) * habit;
 }
 
 const sameDays = (a: readonly Weekday[], b: readonly Weekday[]) => a.length === b.length && a.every((it) => b.includes(it));

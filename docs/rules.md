@@ -51,6 +51,14 @@ These rules were agreed before the first code. Change them only when the owner d
 - One muscle earns at most 15 points a week.
 - Going from level 1 to 2 needs 4 points, from 2 to 3 needs 8, and so on.
 
+## Import a plan
+
+- The user can type everything in the app, or import a JSON file or pasted text in **format 1**. The app shows an example with every part, so a person or an AI can copy it.
+- The app checks the whole file first and says what to fix and where. Nothing is saved before the user taps *Import*.
+- The import only adds and updates. A project, milestone or open task with the same name is updated, and only with what the file says. Finished tasks and records always stay. The user can also add the project a second time.
+- A gym in the file replaces the routine. Sessions and own exercises stay. For an unknown exercise, the user chooses the most similar one or adds it as new.
+- This is different from *Restore from a file*, which replaces everything with a backup.
+
 ## Evaluation notes
 
 - A note is one line about what to do better, with one category and, if the user wants, a project. It takes one tap from Today, from the + button, or after finishing a task.

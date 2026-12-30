@@ -18,7 +18,8 @@ export const TABS: Tab[] = ['today', 'milestones', 'evaluate', 'gym'];
 export type Place =
   | { screen: Tab | 'backup' }
   | { screen: 'milestone' | 'milestoneForm' | 'project'; id: number }
-  | { screen: 'gymSession' | 'gymHistory' | 'exercises' | 'ownExercise' }
+  | { screen: 'gymSession' | 'gymHistory' | 'exercises' | 'import' }
+  | { screen: 'ownExercise'; exercise?: string }
   | { screen: 'review' }
   | { screen: 'note'; id: number }
   | { screen: 'gymSets' | 'exercise'; exercise: string }

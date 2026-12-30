@@ -187,6 +187,17 @@ async function main() {
       await tap('Weekly review');
       await picture('-review');
     });
+    await way(`${colorScheme}-import`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
+      await icon('Add');
+      await tap('Import a plan');
+      await tap('Show the example');
+      await tap('Check it');
+      await page.getByText('Import', { exact: true }).scrollIntoViewIfNeeded();
+      await picture('');
+      await type('Or paste it here', '{ "format": 1, "projects": [{ "name": "Trip to Japan", "tasks": [{ "title": "Buy a map", "repeat": "often" }] }, { "name": "Garden" }] }');
+      await tap('Check it');
+      await picture('-mistake');
+    });
     await way(`${colorScheme}-gym`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
       await icon('Gym');
       await picture('');
