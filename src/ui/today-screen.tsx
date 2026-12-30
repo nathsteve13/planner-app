@@ -1,24 +1,26 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Day, weekday } from '../core/day';
+import { moodDay, MOODS } from '../core/mood';
 import { percentText, plainNumber } from '../core/percent';
 import { DUE_SOON, hasDays, isDone, type Plan, type Task, XP_TASK } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Icon, type IconName } from './icons';
 import { Item, Press } from './motion';
 import type { Tab } from './navigation';
-import { Button, Card, CheckBox, Dim, IconButton, TierTag, Words } from './parts';
+import { Button, Card, CheckBox, Choice, Dim, IconButton, TierTag, Words } from './parts';
 import { NoteRow } from './notes/note-screens';
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, useColours } from './theme';
 import { dueText, longDate, weekText, words } from './words';
 
 export function TodayScreen() {
-  const { plan, day } = useData();
-  const { open, navigator } = useDesk();
-  const { onSky } = useColours();
-  const today = plan.today(day);
+  const { plan, day, mood } = useData();
+  const { store, open, navigator } = useDesk();
+  const onSky = useColours().onSkies[mood];
+  const { now: today, later, extra } = moodDay(plan, day, mood);
   const habits = today.filter(hasDays);
   const picked = today.filter((it) => !hasDays(it));
   const forTomorrow = plan.toPick(day + 1).filter((it) => it.pickedFor === day + 1).length;
@@ -45,23 +47,28 @@ export function TodayScreen() {
         </Empty>
       ) : (
         <>
-          <Forgotten />
+          <View style={styles.side}>
+            <Choice options={words.moods} selected={mood} onSelect={(it) => store.setMood(MOODS[it])} />
+          </View>
+          {mood > 0 && <Forgotten />}
           <Item style={[styles.title, styles.row]}>
             <Words kind="h3" style={styles.grow}>
-              {words.picked}
+              {mood === 0 ? words.thenStop : words.picked}
             </Words>
             {today.length > 0 && <Dim kind="small">{left > 0 ? words.left(left) : words.allDone}</Dim>}
           </Item>
-          {picked.length === 0 && (
+          {picked.length === 0 && (mood > 0 || habits.length === 0) && (
             <Item style={[styles.side, styles.gap]}>
-              <Dim>{words.nothingPicked}</Dim>
-              <Button text={words.pickToday} onPress={() => pick(day)} />
+              <Dim>{later.length > 0 ? words.nothingSmall : words.nothingPicked}</Dim>
+              {later.length === 0 && <Button text={words.pickToday} onPress={() => pick(day)} />}
             </Item>
           )}
           {picked.map((it) => (
             <TodayTask key={it.id} task={it} />
           ))}
           <Section title={words.everyDay} tasks={habits} />
+          <Section title={words.extra} tasks={extra} />
+          <Later tasks={later} />
           <Item style={styles.tomorrow}>
             {picked.length > 0 && <Button text={words.pickToday} kind="text" onPress={() => pick(day)} />}
             <Button text={forTomorrow > 0 ? words.pickedTomorrow(forTomorrow) : words.pickTomorrow} kind="second" onPress={() => pick(day + 1)} />
@@ -117,7 +124,7 @@ function Forgotten() {
   );
 }
 
-function Section({ title, tasks }: { title: string; tasks: Task[] }) {
+function Section({ title, tasks }: { title: string; tasks: readonly Task[] }) {
   if (tasks.length === 0) return null;
   return [
     <Item key="title" style={styles.title}>
@@ -127,12 +134,43 @@ function Section({ title, tasks }: { title: string; tasks: Task[] }) {
   ];
 }
 
+/** Picked tasks that the user can leave for another day. The app asks about them again tomorrow. */
+function Later({ tasks }: { tasks: readonly Task[] }) {
+  const { open } = useDesk();
+  const { line } = useColours();
+  if (tasks.length === 0) return null;
+  return [
+    <Item key="title" style={styles.title}>
+      <Words kind="h3">{words.canWait}</Words>
+    </Item>,
+    ...tasks.map((it) => (
+      <Item key={it.id} style={styles.side}>
+        <Press smallest={0.985} onPress={() => open({ kind: 'task', taskId: it.id })} style={[styles.later, { borderColor: line }]}>
+          <Words kind="strong">{it.title}</Words>
+          <Dim kind="small">{words.asksTomorrow}</Dim>
+        </Press>
+      </Item>
+    )),
+  ];
+}
+
+/** One sky. It appears slowly when the mood changes. */
+function MoodSky({ sky, on }: { sky: string; on: boolean }) {
+  const shown = useSharedValue(on ? 1 : 0);
+  useEffect(() => shown.set(withTiming(on ? 1 : 0, { duration: 700 })), [shown, on]);
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundImage: sky }, useAnimatedStyle(() => ({ opacity: shown.value }))]} />;
+}
+
 /** The top of a screen. The page below it starts with round corners. */
 export function Sky({ children }: { children: ReactNode }) {
+  const { mood } = useData();
   const c = useColours();
   const { top } = useSafeAreaInsets();
   return (
-    <View style={{ backgroundImage: c.sky }}>
+    <View style={{ backgroundImage: c.skies[1] }}>
+      {[0, 2].map((it) => (
+        <MoodSky key={it} sky={c.skies[it]} on={mood === it} />
+      ))}
       <View style={[styles.sky, { paddingTop: top + 16 }]}>{children}</View>
       <View style={[styles.round, { backgroundColor: c.back }]} />
     </View>
@@ -219,6 +257,7 @@ export function Empty({ tab, children }: { tab: Tab; children?: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  later: { minHeight: 56, paddingVertical: 9, borderTopWidth: 1 },
   write: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
   page: { paddingBottom: 28 },
   grow: { flex: 1, minWidth: 0 },

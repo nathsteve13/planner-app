@@ -33,7 +33,7 @@ These rules were agreed before the first code. Change them only when the owner d
 - Today and the widget show only the picked tasks and the habits of that day. A habit with fixed days comes by itself.
 - A habit can also have a **number of times a week** without fixed days, such as gym 3 times a week. It waits in the list with "1 of 3 this week", and the user picks its days. Skipping it gives no warning, the count starts at 0 on Monday, and more than the goal is a bonus.
 - Today warns about tasks that nobody picked and that are late or due in the next 2 days.
-- *Not in the mood* shows only habits, and a short gym session if gym is picked. *Normal* shows everything. *Super* also offers up to 2 more tasks from the list.
+- Each day starts *Normal*, and the user can change the mood. *Not in the mood* shows only habits, and a short gym session if gym is picked: 2 exercises with 2 sets each. The other picked tasks can wait. *Normal* shows everything. *Super* also offers up to 2 more tasks from the list. The widget follows the mood.
 - A picked task that is not finished is back in the list the next day, and Today says so. Example: picked for Monday and not finished. On Tuesday it is not on Today until the user picks it again.
 - The streak ends only after two zero days in a row.
 

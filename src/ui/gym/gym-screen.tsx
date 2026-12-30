@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Muscle, MUSCLES } from '../../core/exercises';
 import { type Gym, gymChoices, type RoutineDay } from '../../core/gym';
+import { shortWorkout } from '../../core/mood';
 import { hasDays } from '../../core/plan';
 import { useData, useDesk } from '../desk';
 import { CountingText, Item, Press } from '../motion';
@@ -123,13 +124,14 @@ function MyGym({ gym }: { gym: Gym }) {
 
 /** Start the next workout of the routine, another day of it, or choose every exercise. */
 function NextWorkout({ gym }: { gym: Gym }) {
-  const { plan, day, session } = useData();
+  const { plan, day, session, mood } = useData();
   const { store, navigator } = useDesk();
   const { days } = gym.routine;
   const [chosen, setChosen] = useState<number | null>(null);
   const next = gym.nextDay();
   const free = chosen === days.length || !next;
-  const workout: RoutineDay | undefined = free ? undefined : (days[chosen ?? -1] ?? next);
+  const planned = free ? undefined : (days[chosen ?? -1] ?? next);
+  const workout: RoutineDay | undefined = planned && mood === 0 ? shortWorkout(planned) : planned;
   const doneToday = plan.doneRow(gym.habit, day);
   const sets = workout?.exercises.reduce((sum, it) => sum + it.sets, 0) ?? 0;
   const goal = weekText(plan, gym.habit, day);
@@ -158,12 +160,12 @@ function NextWorkout({ gym }: { gym: Gym }) {
           {days.length > 0 && (
             <Chips
               names={[...days.map((it) => it.name), words.freeChoice]}
-              isOn={(index) => (free ? index === days.length : days[index] === workout)}
+              isOn={(index) => (free ? index === days.length : days[index] === planned)}
               onPress={setChosen}
             />
           )}
           <Button
-            text={words.startSession}
+            text={workout && mood === 0 ? words.shortSession : words.startSession}
             onPress={() => {
               store.saveSession(gym.start(day, workout));
               navigator.go({ screen: 'gymSession' });

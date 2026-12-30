@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { AppState, BackHandler, KeyboardAvoidingView, Linking, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { shortWorkout } from '../core/mood';
 import { isDone } from '../core/plan';
 import type { Store } from '../data/store';
 import { BackupScreen } from './backup-screen';
@@ -28,7 +29,6 @@ export function App({ store }: { store: Store }) {
   return (
     <SafeAreaProvider>
       <ThemeContext value={colours}>
-        <StatusBar style="auto" />
         <Planner store={store} />
       </ThemeContext>
     </SafeAreaProvider>
@@ -74,9 +74,12 @@ function Planner({ store }: { store: Store }) {
   const close = useCallback(() => setSheet(null), []);
 
   const startGym = useCallback(() => {
-    const { gym, session, day } = store.data;
+    const { gym, session, day, mood } = store.data;
     if (!gym) return navigator.tab('gym');
-    if (!session) store.saveSession(gym.start(day, gym.nextDay()));
+    if (!session) {
+      const next = gym.nextDay();
+      store.saveSession(gym.start(day, next && mood === 0 ? shortWorkout(next) : next));
+    }
     setSheet(null);
     navigator.go({ screen: 'gymSession' });
   }, [store, navigator]);
@@ -124,9 +127,12 @@ function Planner({ store }: { store: Store }) {
   }, [store]);
 
   const tab = tabOf(navigator.place);
+  // Only the sky of a bad day is dark in the light theme.
+  const hasDarkSky = data.mood === 0 && ['today', 'project', 'milestone'].includes(navigator.place.screen);
   return (
     <DeskContext value={desk}>
       <DataContext value={data}>
+        <StatusBar style={hasDarkSky ? 'light' : 'auto'} />
         <KeyboardAvoidingView behavior="padding" style={[styles.app, { backgroundColor: colours.back }]}>
           <View style={styles.stage}>
             <Stage way={navigator.way} width={width} render={screenOf} />

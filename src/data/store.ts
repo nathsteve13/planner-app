@@ -3,6 +3,7 @@ import { type Day, planningDay } from '../core/day';
 import type { Percent } from '../core/percent';
 import { type Gym, gymOf, type OpenSession, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
 import { CATEGORIES, type Note } from '../core/notes';
+import { type Mood, MOODS } from '../core/mood';
 import { hasDays, isDone, type Milestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
 import {
@@ -20,6 +21,7 @@ export interface Data {
   readonly session: OpenSession | null;
   readonly notes: readonly Note[];
   readonly categories: readonly string[];
+  readonly mood: Mood;
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -196,6 +198,11 @@ export class Store {
     else this.db.runSync('DELETE FROM settings WHERE name = ?', SESSION);
   }
 
+  /** The mood is only for today. Tomorrow starts normal again. */
+  setMood(mood: Mood) {
+    this.change(() => this.set(MOOD, `${this.data.day} ${mood}`));
+  }
+
   // Notes
 
   /** Saves a new or changed note, or one that was just deleted. */
@@ -271,6 +278,7 @@ export class Store {
       day: planningDay(this.now()),
       lastBackup: lastBackup === null ? null : Number(lastBackup),
       gym,
+      mood: MOODS.find((it) => this.setting(MOOD) === `${planningDay(this.now())} ${it}`) ?? 1,
       notes: notes.map(toNote),
       categories: categories === null ? CATEGORIES : (JSON.parse(categories) as string[]),
       session: gym && readOpenSession(this.setting(SESSION)),
@@ -309,4 +317,5 @@ export class Store {
 
 const LAST_BACKUP = 'last_backup';
 const SESSION = 'gym_session';
+const MOOD = 'mood';
 const CATEGORIES_KEY = 'categories';
