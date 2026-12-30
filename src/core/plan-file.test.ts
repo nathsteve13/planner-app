@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { dayOf } from './day';
 import { type FileMistake, examplePlan, readPlanFile } from './plan-file';
 import { newProject, Plan } from './plan';
@@ -51,4 +52,9 @@ test('a project that is there already needs only what changes', () => {
   const { file } = read({ milestones: [{ name: 'Year 1', start: '2027-01-01', end: '2027-12-31' }], projects: [{ name: ' course ', milestone: 'Year 1' }] }, plan);
   expect(file?.projects).toMatchObject([{ sameId: 4, milestone: 'Year 1' }]);
   expect(mistake({ projects: [{ ...course, start: undefined }] })).toMatchObject({ what: 'date', field: 'start' });
+});
+
+test('the file in docs/plan-file.md is right', () => {
+  const [, text] = /```json\n(.*?)```/s.exec(readFileSync('docs/plan-file.md', 'utf8')) ?? [];
+  expect(readPlanFile(text, empty, null)).toMatchObject({ mistakes: [], file: { unknown: [] } });
 });

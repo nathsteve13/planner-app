@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { landOf } from '../core/city';
 import { findNotes } from '../core/notes';
 import { FULL, percentText, plainNumber } from '../core/percent';
 import { hasDays, isDone, isHabit, isLate, isOpen, type Plan, type Project, type Task } from '../core/plan';
@@ -47,12 +49,14 @@ function stateOf(project: Project, day: number): string {
   return words.until(shortDate(project.end, day));
 }
 
-export function ProjectScreen({ id }: { id: number }) {
+/** [isNew] brings a crane with the first stone. */
+export function ProjectScreen({ id, isNew = false }: { id: number; isNew?: boolean }) {
   const { plan, mood, notes: allNotes } = useData();
   const { navigator } = useDesk();
   const { onSkies, ink } = useColours();
   const onSky = onSkies[mood];
   const project = plan.project(id);
+  const plots = useMemo(() => (project ? [landOf(plan, project)] : []), [plan, project]);
   if (!project) return null;
   const progress = plan.progress(id);
   const open = plan.openTasks(id);
@@ -63,8 +67,8 @@ export function ProjectScreen({ id }: { id: number }) {
   const newTask = () => navigator.go({ screen: 'taskForm', id: 0, projectId: id });
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Sky>
-        <View style={styles.row}>
+      <Sky city={{ plots, label: words.buildingLabel(project.name), height: 340, outline: true, shows: isNew ? 'born' : 'grow', wait: isNew ? 250 : 0 }}>
+        <View style={styles.row} pointerEvents="box-none">
           <IconButton icon="back" label={words.back} onSky onPress={navigator.back} />
           <Words kind="h2" colour={onSky} style={styles.grow}>
             {project.name}

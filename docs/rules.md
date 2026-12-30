@@ -37,6 +37,14 @@ These rules were agreed before the first code. Change them only when the owner d
 - A picked task that is not finished is back in the list the next day, and Today says so. Example: picked for Monday and not finished. On Tuesday it is not on Today until the user picks it again.
 - The streak ends only after two zero days in a row.
 
+## The city
+
+- Each project is a building, and each milestone a district. A building has about 100 blocks when it is finished, and the finished part is exactly the progress. A dashed outline shows the rest.
+- Today shows the district of the current milestone, or every project when there is none. The Milestones tab shows the whole city above the time line.
+- The lights and the flag come only when the user confirms the result.
+- A drag turns the city, and a tap on a building opens its project. Every number is also in the text, so nothing is lost on a phone without 3D or with a screen reader.
+- The city has no picture files. The app draws it from the plan.
+
 ## Gym
 
 - Gym has a weekly goal and no fixed days. The next workout follows the order of the routine, not the weekday: after Day A comes Day B, also when days were skipped.

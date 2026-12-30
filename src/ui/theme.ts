@@ -2,6 +2,7 @@ import { createContext, use } from 'react';
 import type { TextStyle } from 'react-native';
 
 const light = {
+  isDark: false,
   ink: '#16213D',
   back: '#FFFFFF',
   primary: '#2546CF',
@@ -33,6 +34,7 @@ const light = {
 export type Colours = typeof light;
 
 const dark: Colours = {
+  isDark: true,
   ink: '#EEF1FB',
   back: '#141B33',
   primary: '#9DB1FF',

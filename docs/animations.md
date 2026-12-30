@@ -20,7 +20,9 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | See the time line | The bars grow from their start, one after another. Another zoom stretches them and moves to today. |
 | Open or close a sheet | It slides up or down, and its lines follow. It can be pulled down to close. The + turns into a cross in the Add sheet. |
 | Press a button | It gets a little smaller under the finger. |
-| Finish a task | The check draws itself, a block flies to its building, then the block drops in and the numbers and bars count up. |
+| Finish a task | The check draws itself. Then the new blocks drop on the building in gold, and the numbers and bars count up. |
+| Open Today, Milestones or a project | The buildings grow one after another. |
+| Turn the city | It follows the finger and turns a little further after it. |
 | Pick a task | The check draws itself with small sparks, and the number of picked tasks changes. |
 | New level | The level number turns into place, with confetti. |
 | Create a project | A crane rises, brings the first stone, and the outline of the building grows. |

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { testDatabase } from '../../test/database';
 import { dayOf, WEEK } from '../core/day';
 import { newNote } from '../core/notes';
@@ -163,4 +164,16 @@ describe('data of the first version', () => {
     store.restore(read.backup);
     check(store);
   });
+});
+
+test('an update from version 0.4.0 keeps everything', () => {
+  const db = testDatabase();
+  db.execSync(readFileSync('test/version-0.4.0.sql', 'utf8'));
+  const { plan, notes, gym } = new Store(db, () => now).data;
+  expect(plan.projects.map((it) => [it.name, it.milestoneId, it.closedOn])).toEqual([['Old course', null, null], ['Stay strong', null, null]]);
+  expect(plan.progress(1)).toBe(50_000);
+  expect(plan.habitDays(3)).toBe(1);
+  expect(plan.xp).toBe(40);
+  expect(notes).toEqual([]);
+  expect(gym).toBeNull();
 });
