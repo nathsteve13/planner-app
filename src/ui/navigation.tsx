@@ -16,7 +16,7 @@ export const TABS: Tab[] = ['today', 'milestones', 'evaluate', 'gym'];
 
 /** One screen with what it shows. An [id] of 0 means something new. */
 export type Place =
-  | { screen: Tab | 'backup' }
+  | { screen: Tab | 'backup' | 'reminders' }
   | { screen: 'milestone' | 'milestoneForm' | 'project'; id: number }
   | { screen: 'gymSession' | 'gymHistory' | 'exercises' | 'import' }
   | { screen: 'ownExercise'; exercise?: string }

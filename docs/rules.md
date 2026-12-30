@@ -68,6 +68,13 @@ These rules were agreed before the first code. Change them only when the owner d
 - A note can become a small task for tomorrow. It gives XP and changes no project.
 - The weekly review shows the week from Monday, and Today offers it on Sunday. On a Monday it still shows the week before. It lists the notes of the last two weeks that are still a problem.
 
+## Reminders
+
+- There are three, each off until the user turns it on, each with its own time, and each at most once a day: *Morning* (what is picked for today, or a question to pick), *Evening* (pick for tomorrow, and what is still open) and *Support* (late projects on Monday, a backup after 2 weeks on Saturday, the weekly review on Sunday).
+- When there is nothing to say, no reminder comes. Gym with a number of times a week never asks for anything.
+- The phone shows them without the app and without internet. They can come some minutes late, because exact alarms need a special permission.
+- After 2 weeks without opening the app they stop.
+
 ## Home screen widget
 
 - It shows the tasks of today. When not all of them fit, the open ones come first.

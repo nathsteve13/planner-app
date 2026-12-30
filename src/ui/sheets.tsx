@@ -221,6 +221,17 @@ function MenuSheet() {
           navigator.go({ screen: 'backup' });
         }}
       />
+      {/* The iPhone has no reminders yet. */}
+      {Platform.OS !== 'ios' && (
+        <ListRow
+          title={words.reminders}
+          subtitle={words.remindersText}
+          onPress={() => {
+            close();
+            navigator.go({ screen: 'reminders' });
+          }}
+        />
+      )}
       {Platform.OS === 'android' && (
         <ListRow title={words.widget} subtitle={words.widgetText} onPress={() => open({ kind: 'widget' })} />
       )}

@@ -20,6 +20,7 @@ import { type Place, Stage, tabOf, useNavigator } from './navigation';
 import { PickScreen } from './pick-screen';
 import { MilestoneScreen, MilestonesScreen } from './milestone-screens';
 import { ProjectScreen } from './project-screens';
+import { RemindersScreen } from './reminders-screen';
 import { type Sheet, SheetHost } from './sheets';
 import { TabBar } from './tab-bar';
 import { ThemeContext, themes, useColours } from './theme';
@@ -71,7 +72,7 @@ function Planner({ store }: { store: Store }) {
     return () => watch.remove();
   }, [sheet, navigator]);
 
-  const say = useCallback((text: string, undo?: () => void) => setNote({ text, undo }), []);
+  const say = useCallback((text: string, undo?: () => void, button?: string) => setNote({ text, undo, button }), []);
   const close = useCallback(() => setSheet(null), []);
 
   const startGym = useCallback(() => {
@@ -110,14 +111,34 @@ function Planner({ store }: { store: Store }) {
     [store, navigator, close, say, still, startGym],
   );
 
-  // The widget opens a task that needs a result with a link such as planner://result/12, and the gym with planner://gym.
-  const startNow = useRef(startGym);
+  // The widget and the reminders open a place with a link, such as planner://gym, or planner://result/12 for a task that needs a result.
+  const deskNow = useRef(desk);
   useEffect(() => {
-    startNow.current = startGym;
+    deskNow.current = desk;
   });
   useEffect(() => {
     const openLink = (link?: string | null) => {
-      if (link === 'planner://gym') return startNow.current();
+      const { startGym, navigator } = deskNow.current;
+      const { day } = store.data;
+      const show = (...to: Parameters<typeof navigator.land>) => {
+        setSheet(null);
+        navigator.land(...to);
+      };
+      switch (link?.replace('planner://', '')) {
+        case 'gym':
+          return startGym();
+        case 'today':
+        case 'milestones':
+          return show(link.endsWith('today') ? 'today' : 'milestones');
+        case 'pick/today':
+          return show('today', { screen: 'pick', day });
+        case 'pick/tomorrow':
+          return show('today', { screen: 'pick', day: day + 1 });
+        case 'review':
+          return show('evaluate', { screen: 'review' });
+        case 'backup':
+          return show('today', { screen: 'backup' });
+      }
       const id = Number(link?.match(/^planner:\/\/result\/(\d+)$/)?.[1]);
       const task = store.data.plan.task(id);
       if (task && task.standard !== null && !isDone(task)) setSheet({ kind: 'result', taskId: id });
@@ -200,6 +221,8 @@ function screenOf(place: Place) {
       return <TaskForm id={place.id} projectId={place.projectId} />;
     case 'backup':
       return <BackupScreen />;
+    case 'reminders':
+      return <RemindersScreen />;
   }
 }
 

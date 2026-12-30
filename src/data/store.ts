@@ -6,6 +6,7 @@ import { exerciseId, type FileGym, type FileTask, type PlanFile, sameName } from
 import { type Gym, gymChoices, gymOf, looksLikeGym, nextOwnId, type OpenSession, ownExercise, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
 import { CATEGORIES, type Note } from '../core/notes';
 import { type Mood, MOODS } from '../core/mood';
+import { readReminders, type Reminder, type ReminderName, type Reminders } from '../core/reminders';
 import { hasDays, isDone, type Milestone, newMilestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
 import {
@@ -24,6 +25,7 @@ export interface Data {
   readonly notes: readonly Note[];
   readonly categories: readonly string[];
   readonly mood: Mood;
+  readonly reminders: Reminders;
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -205,6 +207,10 @@ export class Store {
     this.change(() => this.set(MOOD, `${this.data.day} ${mood}`));
   }
 
+  setReminder(name: ReminderName, reminder: Reminder) {
+    this.change(() => this.set(REMINDERS_KEY, JSON.stringify({ ...this.data.reminders, [name]: reminder })));
+  }
+
   // A plan from a file
 
   /**
@@ -371,6 +377,7 @@ export class Store {
       lastBackup: lastBackup === null ? null : Number(lastBackup),
       gym,
       mood: MOODS.find((it) => this.setting(MOOD) === `${planningDay(this.now())} ${it}`) ?? 1,
+      reminders: readReminders(this.setting(REMINDERS_KEY)),
       notes: notes.map(toNote),
       categories: categories === null ? CATEGORIES : (JSON.parse(categories) as string[]),
       session: gym && readOpenSession(this.setting(SESSION)),
@@ -413,4 +420,5 @@ const defined = <T extends object>(it: T) => Object.fromEntries(Object.entries(i
 const LAST_BACKUP = 'last_backup';
 const SESSION = 'gym_session';
 const MOOD = 'mood';
+const REMINDERS_KEY = 'reminders';
 const CATEGORIES_KEY = 'categories';

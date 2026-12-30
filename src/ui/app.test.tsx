@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState, type AppStateStatus, BackHandler, Linking } from 'react-native';
+import { AppState, type AppStateStatus, BackHandler, Linking, PermissionsAndroid } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
@@ -10,10 +10,12 @@ import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from '../data/backup';
 import { openBackup, openText, saveBackup } from '../data/files';
 import { Store } from '../data/store';
+import { showNow } from '../../modules/reminders';
 import { App } from './app';
 
 /** One test for each thing that the user can do. Each one runs the whole app with a real, empty database. */
 jest.mock('../data/files');
+jest.mock('../../modules/reminders');
 jest.mock('react-native-android-widget', () => ({ ...jest.requireActual('react-native-android-widget'), requestPinWidget: jest.fn() }));
 
 let now: Date;
@@ -436,6 +438,56 @@ describe('moods', () => {
     await tap('Not in the mood');
     await tapIcon('Finish Gym');
     expect(store.data.session?.exercises.map((it) => it.sets.length)).toEqual([2, 2]);
+  });
+});
+
+describe('reminders', () => {
+  const open = async () => {
+    await show();
+    await tapIcon('Menu');
+    await tap('Reminders');
+  };
+  const answer = (it: 'granted' | 'never_ask_again') => jest.spyOn(PermissionsAndroid, 'request').mockResolvedValue(it);
+
+  test('turn one on and change its time', async () => {
+    answer('granted');
+    await open();
+    await tapIcon('Morning');
+    await tapIcon('More, Time of Morning');
+    expect(store.data.reminders.morning).toEqual({ on: true, at: 405 });
+    await fireEvent.changeText(screen.getByLabelText('Time of Morning'), '7:10');
+    await fireEvent(screen.getByLabelText('Time of Morning'), 'blur');
+    expect(store.data.reminders.morning.at).toBe(430);
+    await tapIcon('Morning');
+    expect(store.data.reminders.morning.on).toBe(false);
+  });
+
+  test('Android says no', async () => {
+    answer('never_ask_again');
+    const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    await open();
+    await tapIcon('Evening');
+    expect(store.data.reminders.evening.on).toBe(false);
+    await tap('Open settings');
+    expect(settings).toHaveBeenCalled();
+  });
+
+  test('show an example', async () => {
+    answer('granted');
+    await open();
+    await tap('Show an example now');
+    expect(showNow).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reminders work' }));
+  });
+
+  test.each([
+    ['pick/tomorrow', 'Pick your tasks'],
+    ['review', 'Weekly review'],
+    ['backup', 'Backup and storage'],
+  ])('a tap on a reminder opens %s', async (link, title) => {
+    saveLanguageCourse(store);
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValueOnce(`planner://${link}`);
+    await show();
+    see(title);
   });
 });
 

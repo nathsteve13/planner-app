@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks one APK: no internet permission, and under the size limit.
+# Checks one APK: only the permissions that the app needs, so no internet, and under the size limit.
 # Usage: scripts/check-apk.sh path/to/app.apk
 set -euo pipefail
 apk=$1
@@ -13,6 +13,13 @@ permissions=$("$aapt2" dump permissions "$apk")
 echo "$permissions"
 if grep -q "android.permission.INTERNET" <<<"$permissions"; then
     echo "FAILED: the app asks for the internet. It must stay offline." >&2
+    exit 1
+fi
+
+# The first three are for the widget. The last ones are for the reminders.
+allowed='WAKE_LOCK|FOREGROUND_SERVICE|RECEIVE_BOOT_COMPLETED|POST_NOTIFICATIONS'
+if others=$(grep "^uses-permission" <<<"$permissions" | grep -vE "'android\.permission\.($allowed)'|DYNAMIC_RECEIVER_NOT_EXPORTED"); then
+    echo "FAILED: a new permission. The app must not need it: $others" >&2
     exit 1
 fi
 

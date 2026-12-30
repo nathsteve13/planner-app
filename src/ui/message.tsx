@@ -10,6 +10,8 @@ import { words } from './words';
 export interface Note {
   readonly text: string;
   readonly undo?: () => void;
+  /** Another text for the button. */
+  readonly button?: string;
 }
 
 const SHORT = 4000;
@@ -49,7 +51,7 @@ export function Message({ note, overTabs, onGone }: { note: Note | null; overTab
           style={styles.undo}
         >
           <Words kind="button" colour={c.back} style={styles.underline}>
-            {words.undo}
+            {note.button ?? words.undo}
           </Words>
         </Press>
       )}

@@ -8,7 +8,7 @@
     "start": "expo start",
     "test": "jest",
     "types": "tsc --noEmit",
-    "lint": "eslint src test plugins app.config.ts --max-warnings 0",
+    "lint": "eslint src modules test plugins app.config.ts --max-warnings 0",
     "check": "npm run types && npm run lint && npm test",
     "pictures": "node test/pictures/take.js",
     "android": "expo prebuild --platform android --no-install --clean && cd android && ./gradlew assembleRelease"
