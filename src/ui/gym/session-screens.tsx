@@ -9,6 +9,7 @@ import { Item, Press } from '../motion';
 import { Button, Card, CheckBox, Dim, ValueRow, Words } from '../parts';
 import { useColours } from '../theme';
 import { inLine, muscleNames, shortDate, words } from '../words';
+import { GrowingBody } from './body';
 import { ExerciseRow, kilos, Poses, setText, Stepper } from './parts';
 
 /** The workout that the user is doing now, or an old one that is being changed. */
@@ -199,6 +200,7 @@ export function SessionDoneScreen({ id, newLevel }: { id: number; newLevel: numb
   return (
     <Page title={words.sessionDone}>
       <Dim>{`${result.session.name || words.freeWorkout}, ${shortDate(result.session.day, day)}`}</Dim>
+      {Object.keys(result.growth).length > 0 && <GrowingBody growth={result.growth} />}
       <GrowthList id={id} />
       {newLevel !== null && (
         <Card warm style={styles.next}>

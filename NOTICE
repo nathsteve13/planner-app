@@ -1,7 +1,7 @@
 The code of this project is under the MIT licence (see LICENSE).
 These parts come from other people and keep their own licences:
 
-3D body (design/source/model.js, and the design file that contains it)
+3D body (src/ui/three/body-data.ts, design/source/model.js, and the design file that contains it)
   BodyParts3D, (c) The Database Center for Life Science
   licensed under CC Attribution 4.0 International.
   https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html

@@ -115,6 +115,11 @@ export const words = {
   closedNow: 'Closed. You keep your progress.',
   alreadyTrue: 'The result is already true',
 
+  sides: ['Front', 'Side', 'Back'],
+  bodyLabel: 'Your body in 3D, with a colour for the level of each muscle. All levels are in the list below.',
+  bodyHelp: 'Turn it with your finger. Tap a muscle to see more.',
+  no3D: 'This phone cannot show the 3D body. All your levels are in the list below.',
+  bodyCredit: '3D body: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Made smaller and coloured for this app.',
   whichGym: 'Which one is your gym?',
   aWeek: (times: number) => `${times} times a week`,
   newGym: 'Start a new gym project',

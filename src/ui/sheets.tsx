@@ -202,6 +202,8 @@ function MenuSheet() {
       )}
       <Dim kind="small" style={styles.gap}>
         {words.version(VERSION)}
+        {'\n'}
+        {words.bodyCredit}
       </Dim>
     </>
   );
