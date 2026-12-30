@@ -67,7 +67,7 @@ export function ProjectScreen({ id, isNew = false }: { id: number; isNew?: boole
   const newTask = () => navigator.go({ screen: 'taskForm', id: 0, projectId: id });
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Sky city={{ plots, label: words.buildingLabel(project.name), height: 340, outline: true, shows: isNew ? 'born' : 'grow', wait: isNew ? 250 : 0 }}>
+      <Sky city={{ plots, label: words.buildingLabel(project.name), height: 340, shows: isNew ? 'born' : 'grow', wait: isNew ? 250 : 0 }}>
         <View style={styles.row} pointerEvents="box-none">
           <IconButton icon="back" label={words.back} onSky onPress={navigator.back} />
           <Words kind="h2" colour={onSky} style={styles.grow}>

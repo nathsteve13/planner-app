@@ -169,7 +169,7 @@ function MoodSky({ sky, on }: { sky: string; on: boolean }) {
 }
 
 /** The top of a screen. The page below it starts with round corners. */
-type SkyCity = Pick<CityProps, 'plots' | 'label' | 'shows' | 'wait' | 'outline' | 'tap'> & {
+type SkyCity = Pick<CityProps, 'plots' | 'label' | 'shows' | 'wait' | 'tap'> & {
   /** The height of the whole sky, without the space for the clock of the phone. */
   height: number;
 };

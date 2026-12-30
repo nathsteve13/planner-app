@@ -143,8 +143,6 @@ export class City implements Model3D {
   private plots: readonly Plot[] = [];
   private look: Look = { dark: false, mood: 1 };
   private frame: Frame = { height: 1, top: 0, bottom: 0 };
-  /** True shows the outline of the finished building, also before the first block. */
-  private outline = false;
   private isNew = true;
   private readonly ground = new Mesh();
   private readonly shadows = new Mesh();
@@ -162,12 +160,11 @@ export class City implements Model3D {
     this.times[name] = part;
   }
 
-  show(plots: readonly Plot[], look: Look, frame: Frame, outline: boolean) {
+  show(plots: readonly Plot[], look: Look, frame: Frame) {
     this.frame = frame;
-    if (plots === this.plots && look.dark === this.look.dark && look.mood === this.look.mood && outline === this.outline) return;
+    if (plots === this.plots && look.dark === this.look.dark && look.mood === this.look.mood) return;
     this.plots = plots;
     this.look = look;
-    this.outline = outline;
     this.build();
     this.isNew = true;
   }
@@ -245,13 +242,13 @@ export class City implements Model3D {
 
   /** Makes everything fit in the frame at every angle. */
   private placeOf({ width, height }: View3D): Place {
-    const { plots, frame, outline } = this;
+    const { plots, frame } = this;
     const ratio = height / frame.height;
     const x0 = Math.min(...plots.map((it) => it.x));
     const x1 = Math.max(...plots.map((it) => it.x + it.size));
     const z0 = Math.min(...plots.map((it) => it.z));
     const z1 = Math.max(...plots.map((it) => it.z + it.size));
-    const high = Math.max(4, ...plots.flatMap((plot) => plot.buildings.map((it) => (it.blocks > 0 || outline ? it.height : 3))));
+    const high = Math.max(4, ...plots.flatMap((plot) => plot.buildings.map((it) => it.height)));
     const radius = (Math.max(x1 - x0, z1 - z0) / 2) * 1.3;
     const space = height - (frame.top + frame.bottom) * ratio;
     const scale = Math.min((width * 0.97) / 2 / radius, space / (2 * radius * SIN + high * COS * 0.9));
@@ -288,7 +285,7 @@ export class City implements Model3D {
   }
 
   private buildBlocks({ x, z, width, depth, height, blocks, added, lights, turn, colour }: Building) {
-    const { things, look, outline } = this;
+    const { things, look } = this;
     const floor = width * depth;
     const whole = Math.floor(blocks + 1e-6);
     const rest = blocks - whole;
@@ -319,7 +316,8 @@ export class City implements Model3D {
       const hides = isNew ? undefined : ([dx, dy, dz]: Point) => (dy > 0 || !isPart) && covers(i + dx, k + dy, j + dz);
       things.box([x + i, k, z + j], [1, isPart ? Math.max(rest, 0.12) : 1, 1], paint, moves, hides);
     }
-    if (whole >= floor * height || (blocks === 0 && !outline)) return;
+    if (whole >= floor * height) return;
+    // The outline shows the finished building, also before the first block.
     const line: Colour = look.dark || look.mood === 0 ? WHITE : rgb('#10203F');
     const ends = [[x, z], [x + width, z], [x + width, z + depth], [x, z + depth]];
     ends.forEach(([ax, az], at) => {

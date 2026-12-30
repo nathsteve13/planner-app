@@ -10,7 +10,7 @@ test('a tap finds the building of a project, at every angle', () => {
   saveTrip(store);
   const { plan } = store.data;
   const city = new City(null);
-  city.show([districtOf(plan, plan.projects)], { dark: false, mood: 1 }, { height: 350, top: 100, bottom: 40 }, false);
+  city.show([districtOf(plan, plan.projects)], { dark: false, mood: 1 }, { height: 350, top: 100, bottom: 40 });
   const seen = (yaw: number) => {
     const found = new Set<number | null>();
     for (let x = 0; x < 360; x += 6) for (let y = 0; y < 350; y += 6) found.add(city.projectAt(x, y, { yaw, width: 360, height: 350 }));

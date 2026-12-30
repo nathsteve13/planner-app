@@ -21,8 +21,6 @@ export interface CityProps {
   bottom: number;
   height: number;
   yaw?: number;
-  /** Also shows how high a building will be before its first block. */
-  outline?: boolean;
   /** What moves at the start. */
   shows?: keyof Times;
   wait?: number;
@@ -31,7 +29,7 @@ export interface CityProps {
 }
 
 /** The city in 3D. It turns with a finger. A phone without 3D shows only the sky, because every number is also in the text. */
-export function CityPicture({ plots, label, top, bottom, height, yaw = -0.62, outline = false, shows = 'grow', wait = 0, tap = false }: CityProps) {
+export function CityPicture({ plots, label, top, bottom, height, yaw = -0.62, shows = 'grow', wait = 0, tap = false }: CityProps) {
   const { mood } = useData();
   const { navigator } = useDesk();
   const { isDark } = useColours();
@@ -41,7 +39,7 @@ export function CityPicture({ plots, label, top, bottom, height, yaw = -0.62, ou
   const [city] = useState(() => new City(still ? null : shows));
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    city.show(plots, { dark: isDark, mood }, { height, top, bottom }, outline);
+    city.show(plots, { dark: isDark, mood }, { height, top, bottom });
   });
   useEffect(() => {
     if (!ready || still) return;
