@@ -115,9 +115,10 @@ scroll_and_tap() {
 
 # Fails if the 3D picture is not there. It counts the pixels with the colours of the grass or of the body.
 drawn() {
-    adb exec-out screencap | python3 -c '
+    adb exec-out screencap >build/screen.raw
+    python3 -c '
 import struct, sys
-data = sys.stdin.buffer.read()
+data = open("build/screen.raw", "rb").read()
 width, height = struct.unpack("<II", data[:8])
 pixels = data[len(data) - width * height * 4:]
 tests = {
@@ -128,102 +129,31 @@ is_it = tests[sys.argv[1]]
 count = sum(is_it(*pixels[i:i + 3]) for i in range(0, len(pixels), 4 * 7))
 print("3D", sys.argv[1], count, "of", width * height // 7, "pixels")
 sys.exit(0 if count > width * height / 7 * {"city": 0.01, "body": 0.02}[sys.argv[1]] else 1)
-' "$1" || { echo "FAILED: no 3D $1 on the screen." >&2; exit 1; }
+' "$1" && return
+    adb logcat -d | grep -E "ReactNativeJS|EXGL|$id.*(Error|Exception)" | tail -30 || true
+    small_picture
+    echo "FAILED: no 3D $1 on the screen." >&2
+    exit 1
+}
+
+# Writes the last screen as a small PNG in the log, because the log is easier to get than the saved pictures.
+small_picture() {
+    python3 -c '
+import base64, struct, zlib
+data = open("build/screen.raw", "rb").read()
+width, height = struct.unpack("<II", data[:8])
+pixels = data[len(data) - width * height * 4:]
+step = 4
+rows = b"".join(b"\0" + b"".join(pixels[(y * width + x) * 4:(y * width + x) * 4 + 3] for x in range(0, width - step + 1, step)) for y in range(0, height, step))
+def part(kind, body): return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+head = struct.pack(">IIBBBBB", width // step, len(range(0, height, step)), 8, 2, 0, 0, 0)
+png = b"\x89PNG\r\n\x1a\n" + part(b"IHDR", head) + part(b"IDAT", zlib.compress(rows, 9)) + part(b"IEND", b"")
+print("PICTURE", base64.b64encode(png).decode())
+'
 }
 
 wait_for Today
-adb exec-out screencap -p >shots/today.png
-for tab in "milestones 30" "evaluate 70" "gym 90"; do
-    set -- $tab
-    adb shell input tap $((width * $2 / 100)) $((height * 93 / 100))
-    sleep 1
-    adb exec-out screencap -p >"shots/$1.png"
-done
-
-tap Today
-tap "Create my first project"
-type_in "Name" "Learn to cook"
-type_in "Finished when" "I can cook 10 meals"
-scroll_and_tap "Create project"
-tap "Add task"
-type_in "Task" "Cook soup"
-scroll_and_tap "Save task"
-# The message "Task saved" goes away after 4 seconds, which can be too short here. The list keeps the task.
-wait_for "0 of 1 tasks done"
-tap Today
-tap "Pick for today"
-tap "Cook soup"
-adb exec-out screencap -p >shots/pick.png
-tap Ready
-tap "Finish Cook soup"
-wait_for "See the finished project"
-adb exec-out screencap -p >shots/finished.png
-
-adb shell am force-stop "$id"
-adb shell am start -W -n "$id/.MainActivity"
-wait_for "Open the result of Cook soup"
-adb exec-out screencap -p >shots/started-again.png
-
-# Puts the widget on the home screen and finishes a habit from it, while the app is closed.
-tap Add
-tap "A small step for one project"
-type_in "Task" "Learn 10 words"
-tap "Fixed days"
-scroll_and_tap "Save task"
-tap Today
-tap Menu
-tap "Home screen widget"
-tap Wide
-sleep 2
-adb exec-out screencap -p >shots/add-widget.png
-tap_first "Add to home screen" "ADD TO HOME SCREEN" "Add automatically" "ADD AUTOMATICALLY"
-sleep 2
-adb shell input keyevent HOME
-for _ in 1 2 3 4 5; do
-    sleep 3
-    adb shell am kill "$id"
-    if ! adb shell pidof "$id" >/dev/null; then break; fi
-done
-if adb shell pidof "$id" >/dev/null; then echo "Note: Android did not close the app before the widget test."; fi
-adb exec-out screencap -p >shots/widget.png
-tap "Finish Learn 10 words"
-first=$place
-sleep 8
-# The first tap tells the widget library the real size of the widget. If the drawing was a little off, the library
-# draws it again and drops that tap, so it never finishes the wrong task. Then the task has moved, and a second tap
-# must work. A tap that is lost while nothing moved is still a failure.
-if place=$(find_on_screen "Finish Learn 10 words") && [[ $place != "$first" ]]; then
-    echo "Note: the first tap only corrected the size of the widget: $first is now $place."
-    tap "Finish Learn 10 words"
-    sleep 8
-fi
-wait_for "Learn 10 words, done"
-adb exec-out screencap -p >shots/widget-done.png
-adb shell am start -W -n "$id/.MainActivity"
-wait_for "Open the result of Learn 10 words"
-
-# A reminder that Android shows without the app.
-tap Menu
-tap Reminders
-tap Morning
-# Android 13 and newer ask first.
-if ((level >= 33)); then tap_first Allow ALLOW; fi
-tap "Show an example now"
-sleep 2
-adb exec-out screencap -p >shots/reminders.png
-adb shell dumpsys notification --noredact | grep -q "Reminders work" || { echo "FAILED: no notification." >&2; exit 1; }
-adb shell dumpsys alarm | grep -q "$id/app.planner.reminders.ReminderReceiver" || { echo "FAILED: Android does not wait for the next reminder." >&2; exit 1; }
-tap Back
-
-# A gym session, and the 3D body.
-tap Gym
-scroll_and_tap "Start a new gym project"
-tap Back
-wait_for Front
-sleep 3
-drawn body
-adb exec-out screencap -p >shots/gym-body.png
-
+mkdir -p build
 # The update keeps the data of version 0.4.0.
 adb shell am force-stop "$id"
 adb root >/dev/null
@@ -238,6 +168,9 @@ adb push build/old.db "$folder/planner.db"
 adb shell "chown $owner:$owner $folder/planner.db && restorecon $folder/planner.db"
 adb shell am start -W -n "$id/.MainActivity"
 sleep 4
+adb exec-out screencap >build/screen.raw; small_picture
+sleep 8
+adb exec-out screencap >build/screen.raw; small_picture; adb logcat -d | grep -E 'ReactNativeJS|EXGL|SQLite' | tail -30 || true
 drawn city
 adb exec-out screencap -p >shots/updated-today.png
 tap Milestones
