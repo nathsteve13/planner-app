@@ -10,6 +10,7 @@ import { Button, Card, Chips, Dim, ListRow, Words } from '../parts';
 import { EDGE, type, useColours } from '../theme';
 import { Empty } from '../today-screen';
 import { muscleNames, repeatText, weekText, words } from '../words';
+import { MuscleBody } from './body';
 import { DayRow } from './history-screens';
 
 export function GymScreen() {
@@ -72,7 +73,7 @@ function NewGym() {
 }
 
 function MyGym({ gym }: { gym: Gym }) {
-  const { navigator } = useDesk();
+  const { navigator, open } = useDesk();
   const { days } = gym.routine;
   const weakest = gym.weakest();
   const recent = [...gym.results.map((it) => it.session), ...gym.emptyDays.map((it) => ({ rowId: it.id, day: it.doneOn ?? 0 }))]
@@ -84,6 +85,7 @@ function MyGym({ gym }: { gym: Gym }) {
       <Words kind="h3" style={styles.title}>
         {words.muscleLevels}
       </Words>
+      <MuscleBody gym={gym} onTap={(muscle) => open({ kind: 'muscle', muscle })} />
       <Levels gym={gym} />
       {gym.results.length > 0 && (
         <Card style={styles.gap}>
@@ -199,6 +201,6 @@ const styles = StyleSheet.create({
   gap: { marginTop: 16, gap: 12 },
   under: { marginTop: 6 },
   open: { marginTop: -8 },
-  levels: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 },
+  levels: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 },
   level: { flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', minHeight: 46, borderTopWidth: 1 },
 });

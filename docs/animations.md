@@ -33,6 +33,7 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | Finish a set | The check draws itself with small sparks. A new best pops in. |
 | Finish a gym session | The body turns to each trained muscle. The muscle swells, glows and takes its new colour. |
 | Muscle level up | The muscle glows gold with sparks, and its new level appears. |
+| Turn the 3D body | It follows the finger and turns a little further after it. The buttons turn it to a side. |
 | Open the gym | The body turns to the front, and its colours fill in. |
 | Search or filter notes | Results slide to their new place. |
 | Mark a note as improved | Small sparks from the button. |

@@ -170,6 +170,22 @@ async function main() {
       await picture('');
       await page.getByText('All exercises').scrollIntoViewIfNeeded();
       await picture('-end');
+      // A tap on the 3D body opens a muscle, and a drag turns the body.
+      const body = page.getByLabel(/^Your body in 3D/);
+      await body.click({ position: { x: 170, y: 185 } });
+      await page.getByText('Quads').last().waitFor();
+      await page.getByText('Points in the last 8 weeks').waitFor();
+      await page.mouse.click(180, 20);
+      await page.waitForTimeout(300);
+      await tap('Back');
+      await page.waitForTimeout(800);
+      await picture('-back');
+      const { x, y } = await body.boundingBox();
+      await page.mouse.move(x + 190, y + 100);
+      await page.mouse.down();
+      await page.mouse.move(x + 290, y + 100, { steps: 8 });
+      await page.mouse.up();
+      await picture('-turned');
       await page.getByLabel(/^Chest, level/).click();
       await picture('-muscle');
       await page.mouse.click(180, 20);

@@ -46,6 +46,7 @@ These rules were agreed before the first code. Change them only when the owner d
 - The first numbers in a session are those of last time.
 - A finished set gives 1 point to the main muscle and 0.5 to each helping muscle. A new best set gives 2 more to the main muscle, once for each exercise in a session. Example: 4 sets of bench press give the chest 4 points, and the shoulders and triceps 2 each. With a new best the chest gets 6.
 - A new best has more weight, or the same weight and more repetitions. The first time is never a new best.
+- The 3D body shows the level of each muscle as a colour. The list below it shows the same levels as numbers, for a phone without 3D and for a screen reader.
 - The user can change or delete every old session. All points and levels are then calculated again.
 - One muscle earns at most 15 points a week.
 - Going from level 1 to 2 needs 4 points, from 2 to 3 needs 8, and so on.

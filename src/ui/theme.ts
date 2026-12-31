@@ -23,7 +23,10 @@ const light = {
   figure: '#2A3553',
   moving: '#E2502F',
   machine: '#97A1BB',
-  gym: '#E4EBFB',
+  muscle: ['#CBD8F7', '#1734B0'],
+  bodyRest: '#ECEEF5',
+  bodyShade: [0.52, 0.54, 0.7],
+  bodyRim: [0.8, 0.88, 1],
 };
 
 export type Colours = typeof light;
@@ -50,7 +53,10 @@ const dark: Colours = {
   figure: '#C9D2EE',
   moving: '#FF8A66',
   machine: '#5E6A92',
-  gym: '#1A2450',
+  muscle: ['#33406B', '#A9BAFF'],
+  bodyRest: '#4B5678',
+  bodyShade: [0.34, 0.36, 0.55],
+  bodyRim: [0.35, 0.45, 0.9],
 };
 
 export const themes = { light, dark };
