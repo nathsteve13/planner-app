@@ -131,6 +131,13 @@ export const ownExercise = (name: string, main: readonly Muscle[], helping: read
   steps: [],
 });
 
+/** A free ID for one more exercise of the user. */
+export function nextOwnId(own: Routine['own']): string {
+  let number = Object.keys(own).length + 1;
+  while (own[`own-${number}`]) number++;
+  return `own-${number}`;
+}
+
 const readSession = (row: Task, text: string | null): Session | null =>
   safely(() => {
     const it = details(text);
@@ -343,7 +350,7 @@ export const gymChoices = (plan: Plan): Task[] =>
     .sort((a, b) => +looksLikeGym(plan, b) - +looksLikeGym(plan, a) || +hasDays(a) - +hasDays(b))
     .slice(0, 5);
 
-const looksLikeGym = (plan: Plan, it: Task) => /gym|workout|training|fitness/i.test(`${it.title} ${plan.project(it.projectId)?.name}`);
+export const looksLikeGym = (plan: Plan, it: Task) => /gym|workout|training|fitness/i.test(`${it.title} ${plan.project(it.projectId)?.name}`);
 
 // A session in progress
 

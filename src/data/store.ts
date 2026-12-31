@@ -1,10 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { type Day, planningDay } from '../core/day';
+import { timesUntilEnd } from '../core/drafts';
 import type { Percent } from '../core/percent';
-import { type Gym, gymOf, type OpenSession, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
+import { exerciseId, type FileGym, type FileTask, type PlanFile, sameName } from '../core/plan-file';
+import { type Gym, gymChoices, gymOf, looksLikeGym, nextOwnId, type OpenSession, ownExercise, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
 import { CATEGORIES, type Note } from '../core/notes';
 import { type Mood, MOODS } from '../core/mood';
-import { hasDays, isDone, type Milestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
+import { hasDays, isDone, type Milestone, newMilestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
 import {
   fromMilestone, fromNote, fromProject, fromTask, type MilestoneRow, type NoteRow, prepare, type ProjectRow, type TaskRow, toMilestone, toNote, toProject, toTask,
@@ -203,6 +205,96 @@ export class Store {
     this.change(() => this.set(MOOD, `${this.data.day} ${mood}`));
   }
 
+  // A plan from a file
+
+  /**
+   * Adds everything of a plan file, or updates what has the same name. Finished tasks and records always stay.
+   * [asNew] has the names of projects that the user wants twice. [exercises] has the known exercise for each unknown name,
+   * and a name that is not there becomes a new exercise.
+   */
+  importPlan(file: PlanFile, asNew: ReadonlySet<string> = new Set(), exercises: ReadonlyMap<string, string> = new Map()) {
+    this.change(() => {
+      const { plan, day } = this.data;
+      const milestones = new Map(plan.milestones.map((it) => [it.name.trim().toLowerCase(), it.id]));
+      const milestone = (it: { name: string; start?: Day; end?: Day; ifMissed?: string }) => {
+        const key = it.name.trim().toLowerCase();
+        const old = plan.milestone(milestones.get(key) ?? null);
+        const next = { ...(old ?? newMilestone({ name: it.name, start: day, end: day })), ...defined({ start: it.start, end: it.end, ifMissed: it.ifMissed }) };
+        milestones.set(key, this.write('milestones', fromMilestone({ ...next, end: Math.max(next.start, next.end) })));
+      };
+      file.milestones.forEach(milestone);
+      for (const { milestone: name } of file.projects) {
+        if (!name || milestones.has(name.toLowerCase())) continue;
+        const dates = file.projects.filter((it) => it.milestone && sameName(it.milestone, name));
+        milestone({ name, start: Math.min(...dates.flatMap((it) => it.start ?? [])), end: Math.max(...dates.flatMap((it) => it.end ?? [])) });
+      }
+      let colour = plan.projects.length;
+      for (const it of file.projects) {
+        const old = it.sameId === undefined || asNew.has(it.name) ? undefined : plan.project(it.sameId);
+        const change = defined({
+          start: it.start,
+          end: it.end,
+          finishedWhen: it.finishedWhen,
+          milestoneId: it.milestone && milestones.get(it.milestone.toLowerCase()),
+          share: it.share,
+        });
+        const base = old ?? newProject({ name: it.name, colour: colour++ % 8, start: day, end: day, finishedWhen: '' });
+        const project = { ...base, ...change };
+        project.end = Math.max(project.start, project.end);
+        project.id = this.write('projects', fromProject(project));
+        for (const task of it.tasks) this.importTask(task, project, old ? plan.tasks(old.id) : []);
+      }
+      if (file.gym) this.importGym(file.gym, exercises);
+    });
+  }
+
+  private importTask({ title, timesAWeek, repeat, resultName, ...rest }: FileTask, project: Project, tasks: readonly Task[]) {
+    const { day } = this.data;
+    const old = tasks.find((it) => sameName(it.title, title));
+    if (old && isDone(old)) return;
+    const habit = timesAWeek ?? repeat;
+    const base = old ?? newTask({ projectId: project.id, title, contribution: habit === undefined ? null : 0, due: habit === undefined ? Math.max(day, project.end) : null });
+    const next = { ...base, ...defined({ ...rest, resultName }) };
+    if (habit === undefined) return void this.write('tasks', fromTask(next));
+    this.write(
+      'tasks',
+      fromTask({
+        ...next,
+        due: null,
+        standard: null,
+        reached: null,
+        resultName: null,
+        timesAWeek: timesAWeek ?? null,
+        repeat: timesAWeek === undefined ? (repeat ?? []) : [],
+        plannedTimes: (old ? this.data.plan.habitDays(old.id) : 0) + timesUntilEnd(project, day, habit),
+      }),
+    );
+  }
+
+  /** The routine is replaced. Sessions and own exercises stay, and an old gym habit becomes the gym. */
+  private importGym(file: FileGym, exercises: ReadonlyMap<string, string>) {
+    const { plan, day, gym } = this.data;
+    const own = { ...gym?.routine.own };
+    const idOf = (it: FileGym['days'][number]['exercises'][number]) => {
+      const known = exercises.get(it.name) ?? exerciseId(it.name, gym) ?? Object.keys(own).find((id) => sameName(own[id].name, it.name));
+      if (known) return known;
+      const id = nextOwnId(own);
+      own[id] = ownExercise(it.name, it.main, it.helping, it.isSeconds ? 'sec' : 'reps');
+      return id;
+    };
+    const days = file.days.map(({ name, exercises: all }) => {
+      const list = all.map((it) => ({ id: idOf(it), sets: it.sets, reps: it.reps }));
+      return { name, exercises: list.filter((it, i) => list.findIndex((one) => one.id === it.id) === i) };
+    });
+    const habit = gym?.habit ?? gymChoices(plan).find((it) => looksLikeGym(plan, it));
+    const project = habit && plan.project(habit.projectId);
+    if (habit && project) return void this.write('projects', fromProject({ ...project, type: 'gym', details: writeRoutine({ habitId: habit.id, days, own }) }));
+    const created = newProject({ type: 'gym', name: file.name, colour: 2, start: day, end: day + 3650, finishedWhen: '' });
+    const id = this.write('projects', fromProject(created));
+    const habitId = this.write('tasks', fromTask(newTask({ projectId: id, title: file.name, timesAWeek: file.timesAWeek, contribution: 0 })));
+    this.write('projects', fromProject({ ...created, id, details: writeRoutine({ habitId, days, own }) }));
+  }
+
   // Notes
 
   /** Saves a new or changed note, or one that was just deleted. */
@@ -314,6 +406,9 @@ export class Store {
     this.db.runSync('INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)', name, value);
   }
 }
+
+/** Leaves out what the file does not say, so the old value stays. */
+const defined = <T extends object>(it: T) => Object.fromEntries(Object.entries(it).filter(([, value]) => value !== undefined && value !== '')) as { [K in keyof T]?: Exclude<T[K], undefined | ''> };
 
 const LAST_BACKUP = 'last_backup';
 const SESSION = 'gym_session';

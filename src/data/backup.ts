@@ -1,4 +1,4 @@
-import { type Day, dayOf, parts } from '../core/day';
+import { type Day, dayCode, dayFromCode } from '../core/day';
 import { CATEGORIES } from '../core/notes';
 import type { MilestoneRow, NoteRow, ProjectRow, TaskRow } from './database';
 
@@ -18,11 +18,6 @@ export type ReadBackup = { backup: Backup; problem?: undefined } | { problem: 'b
 const APP = 'planner';
 /** In format 1, the day of an open task was its due date. Nobody had picked it. Format 3 added milestones, and format 4 notes. */
 const FORMAT = 4;
-
-export const dayCode = (day: Day): string => {
-  const { year, month, date } = parts(day);
-  return `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
-};
 
 /** Empty values are left out, which keeps the file small. */
 export const writeBackup = ({ day, ...rest }: Backup): string =>
@@ -52,8 +47,7 @@ export function readBackup(text: string): ReadBackup {
       categories.length > 0 &&
       tasks.every((it) => projectIds.has(it.project_id) && (it.habit_id === null || taskIds.has(it.habit_id)));
     if (!fits) return { problem: 'bad' };
-    const [, year, month, date] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(words(file.day)) ?? fail();
-    return { backup: { day: dayOf(+year, +month, +date), milestones, projects, tasks, notes, categories } };
+    return { backup: { day: dayFromCode(words(file.day)) ?? fail(), milestones, projects, tasks, notes, categories } };
   } catch {
     return { problem: 'bad' };
   }

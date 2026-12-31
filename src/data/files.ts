@@ -1,6 +1,6 @@
 import { Directory, File } from 'expo-file-system';
-import { type Day } from '../core/day';
-import { dayCode, type ReadBackup, readBackup } from './backup';
+import { type Day, dayCode } from '../core/day';
+import { type ReadBackup, readBackup } from './backup';
 
 /** The user chooses a folder on the phone, and the app saves the file there. Null means that the user went back. */
 export async function saveBackup(text: string, day: Day): Promise<boolean | null> {
@@ -23,14 +23,20 @@ export async function saveBackup(text: string, day: Day): Promise<boolean | null
 /** Ten years of heavy use is far below this. It stops a wrong file from filling the memory. */
 const MAX_BYTES = 40_000_000;
 
+/** The text of a file that the user chooses. Undefined means that the user went back, and null that it can't be read. */
+export async function openText(): Promise<string | null | undefined> {
+  const { result: file, canceled } = await File.pickFileAsync();
+  if (canceled) return undefined;
+  try {
+    return file.size > MAX_BYTES ? null : await file.text();
+  } catch {
+    return null;
+  }
+}
+
 /** Null means that the user went back. */
 export async function openBackup(): Promise<ReadBackup | null> {
-  const { result: file, canceled } = await File.pickFileAsync();
-  if (canceled) return null;
-  try {
-    if (file.size > MAX_BYTES) return { problem: 'bad' };
-    return readBackup(await file.text());
-  } catch {
-    return { problem: 'bad' };
-  }
+  const text = await openText();
+  if (text === undefined) return null;
+  return text === null ? { problem: 'bad' } : readBackup(text);
 }

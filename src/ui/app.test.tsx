@@ -3,11 +3,12 @@ import { AppState, type AppStateStatus, BackHandler, Linking } from 'react-nativ
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
+import { WEEK } from '../core/day';
 import { EXAMPLE_DAYS } from '../core/gym';
 import { newNote } from '../core/notes';
 import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from '../data/backup';
-import { openBackup, saveBackup } from '../data/files';
+import { openBackup, openText, saveBackup } from '../data/files';
 import { Store } from '../data/store';
 import { App } from './app';
 
@@ -435,6 +436,85 @@ describe('moods', () => {
     await tap('Not in the mood');
     await tapIcon('Finish Gym');
     expect(store.data.session?.exercises.map((it) => it.sets.length)).toEqual([2, 2]);
+  });
+});
+
+describe('importing a plan', () => {
+  const file = (change: object) => JSON.stringify({ format: 1, ...change });
+  const open = async () => {
+    await show();
+    await tapIcon('Add');
+    await tap('Import a plan');
+  };
+
+  test('import the example', async () => {
+    await open();
+    await tap('Show the example');
+    await tap('Check it');
+    await tap('Import');
+    see('New language');
+    expect(plan().projects.map((it) => it.name)).toEqual(['French certificate', 'Gym']);
+    expect(tasks()).toMatchObject([
+      { title: 'Practice test 1', due: TODAY + 14, tier: 0, contribution: 25_000, standard: 60, reached: 50_000, pickedFor: null },
+      { title: 'Read 5 short books', tier: 2, contribution: 50_000 },
+      { title: 'Learn 10 words', repeat: WEEK, plannedTimes: 121, contribution: 0 },
+      { title: 'Talk with a friend', timesAWeek: 2, plannedTimes: 36 },
+      { title: 'Gym', timesAWeek: 3 },
+    ]);
+    expect(store.data.gym?.routine.days.map((it) => it.name)).toEqual(['Upper body', 'Legs']);
+  });
+
+  test('a mistake in a file changes nothing', async () => {
+    jest.mocked(openText).mockResolvedValue(file({ projects: [{ name: 'Course' }] }));
+    await open();
+    await tap('Choose a file');
+    see('Fix this first');
+    see('"finished_when" is missing.');
+    expect(plan().projects).toEqual([]);
+  });
+
+  test('a file adds milestones to my projects, and finished tasks stay', async () => {
+    const id = saveLanguageCourse(store);
+    store.finish(tasks()[0].id, 9);
+    const change = {
+      milestones: [{ name: 'Year 1', start: '2027-01-01', end: '2027-12-31' }],
+      projects: [{ name: 'language course', milestone: 'Year 1', share: 60, tasks: [{ title: 'Practice test 1', tier: 'could' }, { title: 'Practice test 3', tier: 'must' }, { title: 'Final test' }] }],
+    };
+    jest.mocked(openText).mockResolvedValue(file(change));
+    await open();
+    await tap('Choose a file');
+    see('You already have “language course”');
+    await tap('Import');
+    expect(plan().project(id)).toMatchObject({ share: 60_000, milestoneId: plan().milestones[0].id, finishedWhen: 'I pass the final test' });
+    expect(plan().tasks(id)).toMatchObject([{ doneOn: TODAY, tier: 0 }, {}, { title: 'Practice test 3', tier: 0, due: TODAY + 19 }, {}, { title: 'Final test' }]);
+    expect(plan().progress(id)).toBe(50_000);
+  });
+
+  test('add a project again beside the old one', async () => {
+    saveLanguageCourse(store);
+    jest.mocked(openText).mockResolvedValue(file({ projects: [{ name: 'Language course', start: '2027-06-01', end: '2027-07-01', finished_when: 'I speak' }] }));
+    await open();
+    await tap('Choose a file');
+    await tap('Add a new one');
+    await tap('Import');
+    expect(plan().projects.map((it) => it.finishedWhen)).toEqual(['I pass the final test', 'I speak']);
+  });
+
+  test('a gym file keeps my sessions, and asks about unknown exercises', async () => {
+    saveGym(store);
+    saveGymHistory(store);
+    const exercises = [{ name: 'Bench pres', sets: 3, reps: 8 }, { name: 'Rope climb', sets: 3, reps: 5, main: ['biceps'] }];
+    jest.mocked(openText).mockResolvedValue(file({ projects: [{ type: 'gym', days: [{ name: 'Pull', exercises }] }] }));
+    await open();
+    await tap('Choose a file');
+    await tap('Choose above first');
+    await tap('Use Bench press');
+    await tap('Add as new');
+    await tap('Import');
+    const { results, routine } = store.data.gym!;
+    expect(results).toHaveLength(4);
+    expect(routine.days).toEqual([{ name: 'Pull', exercises: [{ id: 'bench', sets: 3, reps: 8 }, { id: 'own-1', sets: 3, reps: 5 }] }]);
+    expect(routine.own['own-1']).toMatchObject({ name: 'Rope climb', main: ['biceps'] });
   });
 });
 

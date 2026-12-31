@@ -186,6 +186,14 @@ function AddSheet() {
           navigator.go({ screen: 'milestoneForm', id: 0 });
         }}
       />
+      <ListRow
+        title={words.importPlan}
+        subtitle={words.importText}
+        onPress={() => {
+          close();
+          navigator.go({ screen: 'import' });
+        }}
+      />
     </>
   );
 }

@@ -44,6 +44,7 @@ export function TodayScreen() {
       {plan.projects.length === 0 ? (
         <Empty tab="today">
           <Button text={words.firstProject} onPress={() => navigator.go({ screen: 'projectForm', id: 0 })} />
+          <Button text={words.importPlan} kind="text" onPress={() => navigator.go({ screen: 'import' })} />
         </Empty>
       ) : (
         <>

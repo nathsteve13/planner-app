@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EXERCISES, type Muscle, MUSCLES } from '../../core/exercises';
-import { EXAMPLE_DAYS, type Gym, MAX_REPS, ownExercise, type PlannedExercise, type RoutineDay } from '../../core/gym';
+import { EXAMPLE_DAYS, type Gym, MAX_REPS, nextOwnId, ownExercise, type PlannedExercise, type RoutineDay } from '../../core/gym';
 import { useData, useDesk } from '../desk';
 import { Page } from '../forms';
 import { Item } from '../motion';
@@ -163,30 +163,30 @@ export function RoutineScreen({ first }: { first: number }) {
   );
 }
 
-export function OwnExerciseForm() {
+/** Adds an exercise, or changes one of the user. */
+export function OwnExerciseForm({ id }: { id?: string }) {
   const { gym } = useData();
   const { store, navigator, say } = useDesk();
-  const [name, setName] = useState('');
-  const [seconds, setSeconds] = useState(false);
-  const [main, setMain] = useState<readonly Muscle[]>([]);
-  const [helping, setHelping] = useState<readonly Muscle[]>([]);
+  const old = id === undefined ? undefined : gym?.routine.own[id];
+  const [name, setName] = useState(old?.name ?? '');
+  const [seconds, setSeconds] = useState(old?.unit === 'sec');
+  const [main, setMain] = useState<readonly Muscle[]>(old?.main ?? []);
+  const [helping, setHelping] = useState<readonly Muscle[]>(old?.helping ?? []);
   const [tries, setTries] = useState(0);
   if (!gym) return null;
-  const known = allIds(gym).some((it) => gym.exercise(it).name.toLowerCase() === name.trim().toLowerCase());
+  const known = allIds(gym).some((it) => it !== id && gym.exercise(it).name.toLowerCase() === name.trim().toLowerCase());
   const problem = !name.trim() ? 'noExerciseName' : known ? 'knownExercise' : main.length === 0 ? 'noMuscle' : undefined;
   const toggle = (list: readonly Muscle[], it: Muscle) => (list.includes(it) ? list.filter((one) => one !== it) : [...list, it]);
   const save = () => {
     if (problem) return setTries(tries + 1);
     const { own } = gym.routine;
-    let number = Object.keys(own).length + 1;
-    while (own[`own-${number}`]) number++;
-    store.saveRoutine({ own: { ...own, [`own-${number}`]: ownExercise(name.trim(), main, helping, seconds ? 'sec' : 'reps') } });
+    store.saveRoutine({ own: { ...own, [id ?? nextOwnId(own)]: ownExercise(name.trim(), main, helping, seconds ? 'sec' : 'reps') } });
     navigator.back();
     say(words.exerciseSaved);
   };
   const others = MUSCLES.filter((it) => !main.includes(it));
   return (
-    <Page title={words.addOwn}>
+    <Page title={old ? words.editExercise : words.addOwn}>
       <Field label={words.name} value={name} hint={words.ownHint} onChange={setName} />
       <Label>{words.whatCount}</Label>
       <Choice options={[words.repsName, words.secondsName]} selected={seconds ? 1 : 0} onSelect={(it) => setSeconds(it === 1)} />
