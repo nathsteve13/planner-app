@@ -3,10 +3,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WEEK } from '../core/day';
 import {
-  type Checked, checkProject, checkTask, draftContribution, dueOf, type Kind, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
+  type Checked, checkMilestone, checkProject, checkTask, draftContribution, dueOf, type Kind, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
 } from '../core/drafts';
 import { parseNumber, parsePercent, percentText, plainNumber } from '../core/percent';
-import { TIERS } from '../core/plan';
+import { isOpen, TIERS } from '../core/plan';
 import { DateField } from './date-field';
 import { useData, useDesk } from './desk';
 import { Press } from './motion';
@@ -44,22 +44,32 @@ function useTries() {
   return { check, mistake: <Mistake problem={problem} tries={tries} /> };
 }
 
-export function ProjectForm({ id }: { id: number }) {
+export function ProjectForm({ id, milestoneId = null }: { id: number; milestoneId?: number | null }) {
   const { plan, day } = useData();
   const { store, navigator, open, say } = useDesk();
   const old = plan.project(id);
   const [draft, setDraft] = useState(() =>
     old
       ? projectDraft(old)
-      : { id: 0, name: '', colour: plan.projects.length % PROJECT_COLOURS.length, start: day, end: day + 60, finishedWhen: '' },
+      : {
+          id: 0,
+          name: '',
+          colour: plan.projects.length % PROJECT_COLOURS.length,
+          start: day,
+          end: day + 60,
+          finishedWhen: '',
+          milestoneId: milestoneId ?? plan.milestones.find((it) => it.start <= day && it.end >= day)?.id ?? null,
+          share: '',
+        },
   );
+  const milestone = plan.milestone(draft.milestoneId);
   const set = (change: Partial<typeof draft>) => setDraft((now) => ({ ...now, ...change }));
   const { check, mistake } = useTries();
   const save = () =>
     check(checkProject(draft, old), (project) => {
       const saved = store.saveProject(project);
       if (old) navigator.back();
-      else navigator.openProject(saved);
+      else navigator.land(...(milestone ? [{ screen: 'milestone' as const, id: milestone.id }] : []), { screen: 'project', id: saved });
       say(old ? words.projectSaved : words.projectCreated);
     });
   return (
@@ -77,11 +87,79 @@ export function ProjectForm({ id }: { id: number }) {
       <Dim kind="small" style={styles.tip}>
         {words.finishedWhenTip}
       </Dim>
+      {plan.milestones.length > 0 && (
+        <>
+          <Label>{words.milestone}</Label>
+          <Chips
+            names={[words.noMilestone, ...plan.milestones.map((it) => it.name)]}
+            isOn={(index) => (index === 0 ? !milestone : plan.milestones[index - 1].id === draft.milestoneId)}
+            onPress={(index) => set({ milestoneId: index === 0 ? null : plan.milestones[index - 1].id })}
+          />
+        </>
+      )}
+      <Part show={!!milestone}>
+        <Field
+          label={words.shareLabel}
+          value={draft.share}
+          hint={words.contributionHint(percentText(plan.equalProjectShare(draft.milestoneId ?? 0, id)))}
+          number
+          onChange={(share) => set({ share })}
+        />
+      </Part>
       <Label>{words.buildingColour}</Label>
       <ColourChoice selected={draft.colour} onSelect={(colour) => set({ colour })} />
       {mistake}
       <Button text={old ? words.saveProject : words.createProject} onPress={save} style={styles.save} />
       {old && <Button text={words.deleteProject} kind="text" onPress={() => open({ kind: 'delete', projectId: id })} style={styles.under} />}
+    </Page>
+  );
+}
+
+export function MilestoneForm({ id }: { id: number }) {
+  const { plan, day } = useData();
+  const { store, navigator, say } = useDesk();
+  const old = plan.milestone(id);
+  const [draft, setDraft] = useState(() => {
+    if (old) return old;
+    // The next milestone usually starts when the last one ends.
+    const start = Math.max(day, ...plan.milestones.map((it) => it.end + 1));
+    return { id: 0, name: '', start, end: start + 90, ifMissed: '' };
+  });
+  const set = (change: Partial<typeof draft>) => setDraft((now) => ({ ...now, ...change }));
+  const { check, mistake } = useTries();
+  const save = () =>
+    check(checkMilestone(draft), (milestone) => {
+      const saved = store.saveMilestone(milestone);
+      if (old) navigator.back();
+      else navigator.land({ screen: 'milestone', id: saved });
+      say(old ? words.milestoneSaved : words.milestoneCreated);
+    });
+  return (
+    <Page title={old ? words.editMilestone : words.newMilestone}>
+      <Field label={words.name} value={draft.name} hint={words.milestoneHint} onChange={(name) => set({ name })} />
+      <View style={styles.pair}>
+        <View style={styles.grow}>
+          <DateField label={words.start} value={draft.start} onChange={(start) => set({ start })} />
+        </View>
+        <View style={styles.grow}>
+          <DateField label={words.end} value={draft.end} onChange={(end) => set({ end })} />
+        </View>
+      </View>
+      <Field label={words.ifMissedLabel} value={draft.ifMissed} hint={words.ifMissedHint} onChange={(ifMissed) => set({ ifMissed })} />
+      {mistake}
+      <Button text={old ? words.saveMilestone : words.createMilestone} onPress={save} style={styles.save} />
+      {old && (
+        <Button
+          text={words.deleteMilestone}
+          kind="text"
+          onPress={() => {
+            navigator.tab('milestones');
+            store.deleteMilestone(old);
+            say(words.milestoneDeleted, () => store.bringBackMilestone(old));
+          }}
+          style={styles.under}
+        />
+      )}
     </Page>
   );
 }
@@ -114,7 +192,7 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
   const { plan, day } = useData();
   const { store, navigator, say } = useDesk();
   const old = plan.task(id);
-  const choices = plan.projects.filter((it) => it.confirmedOn === null);
+  const choices = plan.projects.filter(isOpen);
   const [draft, setDraft] = useState(() => {
     if (old) return taskDraft(old, day);
     const first = choices.find((it) => it.start <= day) ?? choices[0];

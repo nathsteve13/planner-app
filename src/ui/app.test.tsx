@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus, BackHandler, Linking } from 'react-nativ
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
-import { newProject, newTask } from '../core/plan';
+import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from '../data/backup';
 import { openBackup, saveBackup } from '../data/files';
 import { Store } from '../data/store';
@@ -71,7 +71,7 @@ describe('moving through the app', () => {
   });
 
   test.each([
-    ['Milestones', 'No projects yet'],
+    ['Milestones', 'No milestones yet'],
     ['Evaluate', 'No notes here'],
     ['Gym', 'No routine yet'],
   ])('the tab %s opens', async (tab, message) => {
@@ -200,7 +200,100 @@ describe('planning', () => {
   });
 });
 
+describe('milestones', () => {
+  const garden = (change: object = {}) =>
+    store.saveProject(newProject({ name: 'Garden', start: TODAY - 9, end: TODAY + 9, finishedWhen: 'It is green', ...change }));
+
+  test('create a milestone and a project inside it', async () => {
+    await show();
+    await tapIcon('Milestones');
+    await tap('Add milestone');
+    await tap('Create milestone');
+    see('Give the milestone a name.');
+    await type('Name', 'Healthy life');
+    await type('If I miss it, I will…', 'Try again');
+    await tap('Create milestone');
+    see('Try again');
+    await tap('Add project');
+    await type('Name', 'Garden');
+    await type('Finished when', 'It is green');
+    await type('Share of the milestone, in %', '40');
+    await tap('Create project');
+    see('Counts for 40% of Healthy life, now at 0%');
+    await back();
+    see('The shares of these projects add up to 40%. They should be 100% together.');
+    expect(plan().projectsIn(plan().milestones[0].id)).toMatchObject([{ name: 'Garden', share: 40_000 }]);
+  });
+
+  test('see everything on one time line, and open a project from its bar', async () => {
+    const milestoneId = store.saveMilestone(newMilestone({ name: 'Healthy life', start: TODAY, end: TODAY + 500 }));
+    garden({ milestoneId });
+    saveLanguageCourse(store);
+    await show();
+    await tapIcon('Milestones');
+    expect(screen.getByLabelText(/^Healthy life, from 5 May 2027 to/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Language course, from/)).toBeOnTheScreen();
+    see('Without a milestone');
+    await tap('1 year');
+    await tapIcon('Garden, from 26 Apr 2027 to 14 May 2027, 0% done');
+    see('It is green');
+  });
+
+  test('move a project to a milestone, and delete the milestone', async () => {
+    store.saveMilestone(newMilestone({ name: 'Healthy life', start: TODAY, end: TODAY + 90 }));
+    const id = garden();
+    await show();
+    await tapIcon('Milestones');
+    await tap('Garden');
+    await tap('Edit project');
+    await tap('Healthy life');
+    await tap('Save project');
+    await tap('Counts for 100% of Healthy life, now at 0%');
+    await tap('Edit milestone');
+    await tap('Delete milestone');
+    see('Milestone deleted. Its projects stay.');
+    expect(plan().milestones).toEqual([]);
+    await tap('Undo');
+    expect(plan().projectsIn(plan().milestones[0].id)).toMatchObject([{ id }]);
+  });
+
+  test('a late project gets 2 more weeks, or is closed and opened again', async () => {
+    const id = garden({ end: TODAY - 1 });
+    await show();
+    await tapIcon('Milestones');
+    await tap('Garden');
+    see('4 May has passed');
+    await tap('Close it and move on');
+    see('Closed without a result');
+    await tap('Open it again');
+    await tap('Give it 2 more weeks');
+    expect(plan().project(id)).toMatchObject({ end: TODAY + 14, closedOn: null });
+    see('Finished when');
+  });
+
+  test('a late project can have its result already', async () => {
+    const id = garden({ end: TODAY - 1 });
+    await show();
+    await tapIcon('Milestones');
+    await tap('Garden');
+    await tap('The result is already true');
+    see('Garden is complete');
+    expect(plan().progress(id)).toBe(100_000);
+  });
+});
+
 describe('picking', () => {
+  test('tasks of projects that start later are behind one button', async () => {
+    const project = store.saveProject(newProject({ name: 'Garden', start: TODAY + 30, end: TODAY + 60, finishedWhen: 'It is green' }));
+    store.saveTask(newTask({ projectId: project, title: 'Buy seeds', due: TODAY + 50 }));
+    await show();
+    await tap('Pick for tomorrow');
+    seeNot('Buy seeds');
+    await tap('Show 1 task of a project that starts later');
+    await tapIcon('Buy seeds');
+    expect(plan().today(TODAY + 1)).toHaveLength(1);
+  });
+
   test('pick tasks for tomorrow, and see them there the next day', async () => {
     saveLanguageCourse(store);
     await show();

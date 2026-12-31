@@ -8,7 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { FULL, parseNumber, type Percent, percentText, plainNumber } from '../core/percent';
 import {
-  hasDays, isDone, isHabit, isWeekly, type Plan, reachedStandard, type Task, XP_PROJECT, XP_STANDARD_REACHED, XP_TASK, xpForLevel, xpOf,
+  hasDays, isDone, isHabit, isWeekly, isOpen as isOpenProject, type Plan, reachedStandard, type Task, XP_PROJECT, XP_STANDARD_REACHED, XP_TASK, xpForLevel, xpOf,
 } from '../core/plan';
 import { version as VERSION } from '../../package.json';
 import type { Backup } from '../data/backup';
@@ -139,13 +139,15 @@ function AddSheet() {
   const { plan } = useData();
   const { navigator, close } = useDesk();
   const { place } = navigator;
-  const here = place.screen === 'project' && plan.project(place.id)?.confirmedOn === null ? place.id : 0;
+  const project = place.screen === 'project' ? plan.project(place.id) : undefined;
+  const here = project && isOpenProject(project) ? project.id : 0;
+  const milestoneId = place.screen === 'milestone' ? place.id : project?.milestoneId;
   return (
     <>
       <Words kind="h1" style={styles.title}>
         {words.add}
       </Words>
-      {plan.projects.some((it) => it.confirmedOn === null) && (
+      {plan.projects.some(isOpenProject) && (
         <ListRow
           title={words.task}
           subtitle={words.addTaskText}
@@ -160,7 +162,15 @@ function AddSheet() {
         subtitle={words.addProjectText}
         onPress={() => {
           close();
-          navigator.go({ screen: 'projectForm', id: 0 });
+          navigator.go({ screen: 'projectForm', id: 0, milestoneId: milestoneId ?? undefined });
+        }}
+      />
+      <ListRow
+        title={words.milestone}
+        subtitle={words.addMilestoneText}
+        onPress={() => {
+          close();
+          navigator.go({ screen: 'milestoneForm', id: 0 });
         }}
       />
     </>
@@ -357,7 +367,7 @@ function DoneSheet({ rowId, before, newLevel }: { rowId: number; before: Percent
   const { result, standard } = row;
   const earned = row.earned ?? 0;
   const now = plan.progress(project.id);
-  const isOpen = project.confirmedOn === null;
+  const isOpen = isOpenProject(project);
   const { place } = navigator;
   return (
     <>

@@ -1,12 +1,14 @@
 import { countDays, type Day, type Weekday } from './day';
 import { parseNumber, parsePercent, type Percent, percentText, plainNumber } from './percent';
-import { hasDays, isHabit, isWeekly, newProject, newTask, type Plan, type Project, type Task, type Tier } from './plan';
+import { hasDays, isHabit, isWeekly, type Milestone, newMilestone, newProject, newTask, type Plan, type Project, type Task, type Tier } from './plan';
 
 /** What is wrong with a form. The app shows one at a time, in simple words. */
 export type Problem =
   | 'noName'
   | 'endBeforeStart'
   | 'noFinishedWhen'
+  | 'badShare'
+  | 'noMilestoneName'
   | 'noTitle'
   | 'noProject'
   | 'badContribution'
@@ -18,7 +20,10 @@ export type Problem =
 
 export type Checked<T> = { value: T; problem?: undefined } | { problem: Problem };
 
-export type ProjectDraft = Pick<Project, 'id' | 'name' | 'colour' | 'start' | 'end' | 'finishedWhen'>;
+export type ProjectDraft = Pick<Project, 'id' | 'name' | 'colour' | 'start' | 'end' | 'finishedWhen' | 'milestoneId'> & {
+  /** Empty means an equal share. */
+  readonly share: string;
+};
 
 export function checkProject(draft: ProjectDraft, old?: Project): Checked<Project> {
   const name = draft.name.trim();
@@ -26,16 +31,30 @@ export function checkProject(draft: ProjectDraft, old?: Project): Checked<Projec
   if (!name) return { problem: 'noName' };
   if (draft.end < draft.start) return { problem: 'endBeforeStart' };
   if (!finishedWhen) return { problem: 'noFinishedWhen' };
-  return { value: { ...(old ?? newProject(draft)), ...draft, name, finishedWhen } };
+  const share = draft.milestoneId === null ? null : parsePercent(draft.share);
+  if (draft.milestoneId !== null && draft.share.trim() && share === null) return { problem: 'badShare' };
+  const saved = { ...draft, name, finishedWhen, share };
+  return { value: { ...(old ?? newProject(saved)), ...saved } };
 }
 
-export const projectDraft = ({ id, name, colour, start, end, finishedWhen }: Project): ProjectDraft => ({
+export type MilestoneDraft = Pick<Milestone, 'id' | 'name' | 'start' | 'end' | 'ifMissed'>;
+
+export function checkMilestone(draft: MilestoneDraft): Checked<Milestone> {
+  const name = draft.name.trim();
+  if (!name) return { problem: 'noMilestoneName' };
+  if (draft.end < draft.start) return { problem: 'endBeforeStart' };
+  return { value: newMilestone({ ...draft, name, ifMissed: draft.ifMissed.trim() }) };
+}
+
+export const projectDraft = ({ id, name, colour, start, end, finishedWhen, milestoneId, share }: Project): ProjectDraft => ({
   id,
   name,
   colour,
   start,
   end,
   finishedWhen,
+  milestoneId,
+  share: share === null ? '' : percentText(share),
 });
 
 /** Once, on fixed days of the week, or some times a week on days that the user picks. */

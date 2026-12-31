@@ -16,13 +16,13 @@ export const TABS: Tab[] = ['today', 'milestones', 'evaluate', 'gym'];
 /** One screen with what it shows. An [id] of 0 means something new. */
 export type Place =
   | { screen: Tab | 'backup' }
-  | { screen: 'project'; id: number }
+  | { screen: 'milestone' | 'milestoneForm' | 'project'; id: number }
   | { screen: 'pick'; day: Day }
-  | { screen: 'projectForm'; id: number }
+  | { screen: 'projectForm'; id: number; milestoneId?: number }
   | { screen: 'taskForm'; id: number; projectId: number };
 
 export const tabOf = (place: Place): Tab | null => {
-  if (place.screen === 'project') return 'milestones';
+  if (place.screen === 'project' || place.screen === 'milestone') return 'milestones';
   return TABS.find((it) => it === place.screen) ?? null;
 };
 
@@ -49,8 +49,8 @@ export interface Navigator {
   go: (place: Place) => void;
   back: () => void;
   tab: (tab: Tab) => void;
-  /** Opens a new project with the project list behind it, and not the form. */
-  openProject: (id: number) => void;
+  /** Opens something new with the milestones behind it, and not the form. */
+  land: (...places: Place[]) => void;
 }
 
 export function useNavigator(): Navigator {
@@ -72,7 +72,7 @@ export function useNavigator(): Navigator {
           const step = TABS.indexOf(tab) - TABS.indexOf(tabOf(now) ?? tab);
           return { stack: [open({ screen: tab })], move: step > 0 ? 'right' : step < 0 ? 'left' : 'back' };
         }),
-      openProject: (id) => setWay({ stack: [open({ screen: 'milestones' }), open({ screen: 'project', id })], move: 'forward' }),
+      land: (...places) => setWay({ stack: [open({ screen: 'milestones' }), ...places.map(open)], move: 'forward' }),
     }),
     [way, place],
   );

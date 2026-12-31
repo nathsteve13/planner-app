@@ -12,6 +12,17 @@ export const DUE_SOON = 2;
 export type Tier = 0 | 1 | 2;
 export const TIERS: readonly Tier[] = [0, 1, 2];
 
+/** A big step with a few projects inside. */
+export interface Milestone {
+  readonly id: number;
+  readonly name: string;
+  readonly start: Day;
+  readonly end: Day;
+  /** What the user does when it is not reached in time. It can be empty. */
+  readonly ifMissed: string;
+  readonly deletedOn: Day | null;
+}
+
 export interface Project {
   readonly id: number;
   readonly type: string;
@@ -20,6 +31,11 @@ export interface Project {
   readonly start: Day;
   readonly end: Day;
   readonly finishedWhen: string;
+  readonly milestoneId: number | null;
+  /** How much it counts for its milestone. Null means an equal part of the rest. */
+  readonly share: Percent | null;
+  /** The day when the user stopped a late project without its result. */
+  readonly closedOn: Day | null;
   /** The day when the user said that the final result is true. */
   readonly confirmedOn: Day | null;
   readonly deletedOn: Day | null;
@@ -60,7 +76,28 @@ export interface Task {
 /** An [id] of 0 means that it is not saved yet. */
 export const newProject = (
   project: Pick<Project, 'name' | 'start' | 'end' | 'finishedWhen'> & Partial<Project>,
-): Project => ({ id: 0, type: 'custom', colour: 0, confirmedOn: null, deletedOn: null, ...project });
+): Project => ({
+  id: 0,
+  type: 'custom',
+  colour: 0,
+  milestoneId: null,
+  share: null,
+  closedOn: null,
+  confirmedOn: null,
+  deletedOn: null,
+  ...project,
+});
+
+export const newMilestone = (milestone: Pick<Milestone, 'name' | 'start' | 'end'> & Partial<Milestone>): Milestone => ({
+  id: 0,
+  ifMissed: '',
+  deletedOn: null,
+  ...milestone,
+});
+
+/** False when its result is confirmed or when the user closed it. Then its tasks are not on any day. */
+export const isOpen = (project: Project) => project.confirmedOn === null && project.closedOn === null;
+export const isLate = (project: Project, day: Day) => isOpen(project) && project.end < day;
 
 export const newTask = (task: Pick<Task, 'projectId' | 'title'> & Partial<Task>): Task => ({
   id: 0,
@@ -96,9 +133,12 @@ export const reachedStandard = (task: Task) =>
 export class Plan {
   readonly projects: readonly Project[];
   readonly deletedProjects: readonly Project[];
+  /** In the order of their dates. */
+  readonly milestones: readonly Milestone[];
   readonly xp: number;
   readonly level: number;
 
+  private readonly milestoneById: ReadonlyMap<number, Milestone>;
   private readonly projectById: ReadonlyMap<number, Project>;
   private readonly rowById: ReadonlyMap<number, Task>;
   private readonly rowsByProject: ReadonlyMap<number, Task[]>;
@@ -107,7 +147,10 @@ export class Plan {
   constructor(
     private readonly everyProject: readonly Project[],
     private readonly rows: readonly Task[],
+    private readonly everyMilestone: readonly Milestone[] = [],
   ) {
+    this.milestones = everyMilestone.filter((it) => it.deletedOn === null).sort(byDate);
+    this.milestoneById = new Map(this.milestones.map((it) => [it.id, it]));
     this.projects = everyProject.filter((it) => it.deletedOn === null);
     this.deletedProjects = everyProject.filter((it) => it.deletedOn !== null && it.name !== '');
     this.projectById = new Map(this.projects.map((it) => [it.id, it]));
@@ -133,6 +176,47 @@ export class Plan {
     return task && task.deletedOn === null && this.projectById.has(task.projectId) ? task : undefined;
   }
 
+  // Milestones
+
+  milestone(id: number | null): Milestone | undefined {
+    return id === null ? undefined : this.milestoneById.get(id);
+  }
+
+  /** The projects of a milestone, in the order of their dates. */
+  projectsIn(milestoneId: number): Project[] {
+    return this.projects.filter((it) => it.milestoneId === milestoneId).sort(byDate);
+  }
+
+  /** Projects that belong to no milestone, or to one that was deleted. */
+  looseProjects(): Project[] {
+    return this.projects.filter((it) => !this.milestone(it.milestoneId)).sort(byDate);
+  }
+
+  /** How much a project counts for its milestone. Projects without a share divide the rest equally. */
+  share(project: Project): Percent {
+    if (project.share !== null) return project.share;
+    if (!this.milestone(project.milestoneId)) return 0;
+    return this.equalProjectShare(project.milestoneId ?? 0, project.id);
+  }
+
+  /** The share of a project without its own number. [id] is the project itself, or 0 for a new one. */
+  equalProjectShare(milestoneId: number, id = 0): Percent {
+    const others = this.projectsIn(milestoneId).filter((it) => it.id !== id);
+    const used = total(others.map((it) => it.share ?? 0));
+    return Math.max(0, FULL - used) / (others.filter((it) => it.share === null).length + 1);
+  }
+
+  /** Each project's % × its share, added together. */
+  milestoneProgress(milestoneId: number): Percent {
+    const parts = this.projectsIn(milestoneId).map((it) => (this.progress(it.id) * this.share(it)) / FULL);
+    return Math.min(FULL, Math.round(total(parts)));
+  }
+
+  /** What all projects of a milestone count together. It should be 100%. */
+  shareTotal(milestoneId: number): Percent {
+    return Math.round(total(this.projectsIn(milestoneId).map((it) => this.share(it))));
+  }
+
   /** The tasks and habits of a project, without the finished days of its habits. */
   tasks(projectId: number): Task[] {
     return this.rowsOf(projectId).filter((it) => it.habitId === null);
@@ -153,6 +237,8 @@ export class Plan {
   // Progress
 
   progress(projectId: number): Percent {
+    // The user can say that the result is true before every task is done.
+    if (this.projectById.get(projectId)?.confirmedOn != null) return FULL;
     return Math.min(FULL, earnedIn(this.rowsOf(projectId)));
   }
 
@@ -210,9 +296,9 @@ export class Plan {
   isDue(task: Task, day: Day): boolean {
     const project = this.projectById.get(task.projectId);
     if (!project || task.habitId !== null) return false;
-    if (isWeekly(task)) return project.confirmedOn === null && (task.pickedFor === day || this.doneRow(task, day) !== undefined);
-    if (hasDays(task)) return task.repeat.includes(weekday(day)) && project.start <= day && project.confirmedOn === null;
-    return isDone(task) ? task.doneOn === day : task.pickedFor === day;
+    if (isWeekly(task)) return isOpen(project) && (task.pickedFor === day || this.doneRow(task, day) !== undefined);
+    if (hasDays(task)) return task.repeat.includes(weekday(day)) && project.start <= day && isOpen(project);
+    return isDone(task) ? task.doneOn === day : isOpen(project) && task.pickedFor === day;
   }
 
   /** What the user picked for [day], with the most important first, and then the habits that come by themselves. */
@@ -228,10 +314,16 @@ export class Plan {
    */
   toPick(day: Day): Task[] {
     return this.projects
-      .filter((it) => it.confirmedOn === null)
+      .filter(isOpen)
       .flatMap((it) => this.tasks(it.id))
       .filter((it) => !hasDays(it) && !this.doneRow(it, day))
       .sort(byTier);
+  }
+
+  /** A task of a project that has not started on [day]. The list keeps these apart, because a long plan has many. */
+  isForLater(task: Task, day: Day): boolean {
+    const isSoon = task.due !== null && task.due <= day + DUE_SOON;
+    return task.pickedFor === null && !isSoon && (this.projectById.get(task.projectId)?.start ?? day) > day;
   }
 
   /**
@@ -286,11 +378,12 @@ export class Plan {
   }
 
   /** Names and texts of things that were deleted too long ago. The numbers stay, because XP must not go down. */
-  toErase(day: Day): { projects: Project[]; tasks: Task[] } {
+  toErase(day: Day): { milestones: Milestone[]; projects: Project[]; tasks: Task[] } {
     const isOld = (it: { deletedOn: Day | null }) => it.deletedOn !== null && it.deletedOn + DAYS_TO_BRING_BACK < day;
     const gone = this.everyProject.filter(isOld);
     const ids = new Set(gone.map((it) => it.id));
     return {
+      milestones: this.everyMilestone.filter((it) => isOld(it) && it.name !== '').map((it) => ({ ...it, name: '', ifMissed: '' })),
       projects: gone.filter((it) => it.name !== '').map((it) => ({ ...it, name: '', finishedWhen: '' })),
       tasks: this.rows
         .filter((it) => (isOld(it) || ids.has(it.projectId)) && (it.title !== '' || it.resultName !== null))
@@ -312,6 +405,8 @@ export function levelOf(xp: number): number {
 
 /** The most important first, then the earliest due date. Tasks without a due date come last. */
 const byTier = (a: Task, b: Task) => a.tier - b.tier || (a.due ?? Infinity) - (b.due ?? Infinity) || a.id - b.id;
+
+const byDate = (a: Milestone | Project, b: Milestone | Project) => a.start - b.start || a.end - b.end || a.id - b.id;
 
 const earnedIn = (rows: Task[]): Percent => total(rows.map((it) => it.earned ?? 0));
 

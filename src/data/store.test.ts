@@ -1,6 +1,6 @@
 import { testDatabase } from '../../test/database';
 import { dayOf, WEEK } from '../core/day';
-import { newProject, newTask } from '../core/plan';
+import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from './backup';
 import { prepare, STEPS } from './database';
 import { Store } from './store';
@@ -64,7 +64,9 @@ test('texts of a deleted project are erased after 30 days, and its XP stays', ()
 });
 
 test('a backup brings everything back, on a new phone too', () => {
-  const { store, task } = open();
+  const { store, task, project } = open();
+  const milestoneId = store.saveMilestone(newMilestone({ name: 'Speak well', start: today, end: today + 90 }));
+  store.saveProject({ ...store.data.plan.project(project)!, milestoneId, share: 40_000 });
   store.finish(task, 8.5);
   const read = readBackup(store.export());
   if (read.problem) throw new Error(read.problem);
@@ -79,7 +81,7 @@ test('a restore that fails keeps the old data', () => {
   const { store } = open();
   const before = store.export();
   const row = { ...JSON.parse(before).tasks[0], id: 1, title: null };
-  expect(() => store.restore({ day: today, projects: [], tasks: [row] })).toThrow();
+  expect(() => store.restore({ day: today, milestones: [], projects: [], tasks: [row] })).toThrow();
   expect(store.export()).toBe(before);
 });
 
@@ -90,10 +92,34 @@ test('wrong files are refused', () => {
   expect(readBackup('not a backup').problem).toBe('bad');
   expect(readBackup('null').problem).toBe('bad');
   expect(problem({ app: 'other' })).toBe('bad');
-  expect(problem({ format: 3 })).toBe('newer');
+  expect(problem({ format: 4 })).toBe('newer');
   expect(problem({ projects: [] })).toBe('bad'); // tasks without their project
   expect(problem({ tasks: [{ ...good.tasks[0], earned: 200_000 }] })).toBe('bad');
   expect(problem({ tasks: [good.tasks[0], good.tasks[0]] })).toBe('bad');
+});
+
+test('a deleted milestone keeps its projects, and its text is erased after 30 days', () => {
+  const { db, store, project } = open();
+  const id = store.saveMilestone(newMilestone({ name: 'Speak well', start: today, end: today + 90, ifMissed: 'Try again' }));
+  store.saveProject({ ...store.data.plan.project(project)!, milestoneId: id });
+  const milestone = store.data.plan.milestone(id)!;
+  store.deleteMilestone(milestone);
+  expect(store.data.plan.looseProjects()).toHaveLength(1);
+  store.bringBackMilestone(milestone);
+  expect(store.data.plan.projectsIn(id)).toHaveLength(1);
+  store.deleteMilestone(milestone);
+  now = new Date(2027, 5, 5, 20);
+  expect(new Store(db, () => now).export()).not.toMatch(/Speak well|Try again/);
+});
+
+test('a backup of version 0.4 opens, without milestones', () => {
+  const { milestones, projects, ...old } = JSON.parse(open().store.export());
+  expect(milestones).toEqual([]);
+  const read = readBackup(JSON.stringify({ ...old, format: 2, projects }));
+  if (read.problem) throw new Error(read.problem);
+  const store = new Store(testDatabase(), () => now);
+  store.restore(read.backup);
+  expect(store.data.plan.looseProjects()).toHaveLength(1);
 });
 
 describe('data of the first version', () => {

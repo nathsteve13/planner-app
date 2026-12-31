@@ -1,6 +1,6 @@
 import { countDays, dayOf, type Weekday, WEEK } from './day';
 import { FULL, percentText } from './percent';
-import { isDone, levelOf, newProject, newTask, Plan, type Project, type Task } from './plan';
+import { isDone, levelOf, newMilestone, newProject, newTask, Plan, type Project, type Task } from './plan';
 
 const day = dayOf(2027, 5, 5); // a Wednesday
 const exam = newProject({ id: 1, name: 'Spanish exam', start: day, end: day + 100, finishedWhen: 'I pass' });
@@ -8,6 +8,7 @@ const exercise = (id: number, standard: number | null = 7) =>
   newTask({ id, projectId: 1, title: `Practice exam ${id}`, pickedFor: day, standard, reached: standard === null ? null : 50_000 });
 const four = [1, 2, 3, 4].map((id) => exercise(id));
 
+const task = (id: number, change: Partial<Task>) => newTask({ id, projectId: 1, title: `T${id}`, ...change });
 const plan = (tasks: Task[], project: Project = exam) => new Plan([project], tasks);
 const withRow = (tasks: Task[], row: Task) => [...tasks.filter((it) => it.id !== row.id), row];
 const byId = (tasks: Task[], id: number) => tasks.find((it) => it.id === id)!;
@@ -81,7 +82,6 @@ test('a habit appears on its days and can be finished once a day', () => {
 });
 
 describe('picking tasks', () => {
-  const task = (id: number, change: Partial<Task>) => newTask({ id, projectId: 1, title: `T${id}`, ...change });
   const ids = (tasks: Task[]) => tasks.map((it) => it.id);
 
   test('a due date never puts a task on a day', () => {
@@ -139,6 +139,48 @@ describe('a habit some times a week', () => {
     expect(after(-2, -1, 0).toPick(day + 1)).toEqual([gym]);
     expect(after(0).today(day)).toEqual([gym]);
   });
+});
+
+describe('milestones', () => {
+  const step = newMilestone({ id: 1, name: 'Healthy life', start: day, end: day + 90 });
+  const project = (id: number, change: Partial<Project>) => ({ ...exam, id, milestoneId: 1, ...change });
+  const half = task(1, { projectId: 1, doneOn: day, earned: 50_000 });
+  const whole = task(2, { projectId: 2, doneOn: day, earned: 100_000 });
+
+  test("the % is each project's % × its share", () => {
+    const it = new Plan([project(1, { share: 40_000 }), project(2, { share: 60_000 })], [half, whole], [step]);
+    expect(it.milestoneProgress(1)).toBe(80_000);
+  });
+
+  test('projects without a share divide the rest equally', () => {
+    const it = new Plan([project(1, { share: 40_000 }), project(2, {}), project(3, {})], [], [step]);
+    expect(it.projectsIn(1).map((one) => it.share(one))).toEqual([40_000, 30_000, 30_000]);
+    expect(it.shareTotal(1)).toBe(100_000);
+  });
+
+  test('without its milestone, a project stays', () => {
+    const it = new Plan([project(1, {})], [half], [{ ...step, deletedOn: day }]);
+    expect(it.milestones).toEqual([]);
+    expect(it.looseProjects()).toHaveLength(1);
+  });
+
+  test('a closed project is on no day, and it keeps its %', () => {
+    const it = plan([{ ...half, doneOn: day - 1 }, task(3, { pickedFor: day })], { ...exam, closedOn: day });
+    expect(it.today(day)).toEqual([]);
+    expect(it.toPick(day)).toEqual([]);
+    expect(it.progress(exam.id)).toBe(50_000);
+  });
+
+  test('a result that is already true makes the project full', () => {
+    expect(plan([], { ...exam, confirmedOn: day }).progress(exam.id)).toBe(100_000);
+  });
+});
+
+test('a task of a project that has not started waits behind the others', () => {
+  const later = { ...exam, start: day + 10 };
+  expect(plan([task(1, {})], later).isForLater(task(1, {}), day)).toBe(true);
+  expect(plan([task(1, {})], later).isForLater(task(1, { pickedFor: day }), day)).toBe(false);
+  expect(plan([task(1, {})]).isForLater(task(1, {}), day)).toBe(false);
 });
 
 test('a confirmed project gives 100 XP', () => {

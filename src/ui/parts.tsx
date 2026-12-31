@@ -28,9 +28,13 @@ interface TextProps {
   colour?: string;
   /** Large text shrinks to one line instead of losing letters. */
   oneLine?: boolean;
+  /** The most lines. A longer text ends with three dots. */
+  lines?: number;
+  /** For a place with a fixed height: the text grows a little with the setting of the phone, but not all the way. */
+  fixed?: boolean;
 }
 
-export function Words({ children, style, kind = 'body', colour, oneLine }: TextProps) {
+export function Words({ children, style, kind = 'body', colour, oneLine, lines, fixed }: TextProps) {
   const { ink } = useColours();
   const isTitle = kind === 'h1' || kind === 'h2' || kind === 'h3';
   return (
@@ -38,7 +42,8 @@ export function Words({ children, style, kind = 'body', colour, oneLine }: TextP
       style={[type[kind], { color: colour ?? ink }, style]}
       role={isTitle ? 'heading' : undefined}
       // A large title is easy to read already. With more, "Wednesday" would not fit on one line.
-      maxFontSizeMultiplier={kind === 'h1' || kind === 'huge' ? 1.3 : undefined}
+      maxFontSizeMultiplier={fixed || kind === 'h1' || kind === 'huge' ? 1.3 : undefined}
+      numberOfLines={lines}
       {...(oneLine && { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 })}
     >
       {children}
