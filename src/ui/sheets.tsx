@@ -8,7 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { FULL, parseNumber, type Percent, percentText, plainNumber } from '../core/percent';
 import {
-  isDone, isHabit, type Plan, reachedStandard, type Task, XP_PROJECT, XP_STANDARD_REACHED, XP_TASK, xpForLevel, xpOf,
+  hasDays, isDone, isHabit, isWeekly, type Plan, reachedStandard, type Task, XP_PROJECT, XP_STANDARD_REACHED, XP_TASK, xpForLevel, xpOf,
 } from '../core/plan';
 import { version as VERSION } from '../../package.json';
 import type { Backup } from '../data/backup';
@@ -20,7 +20,7 @@ import { WhenChoice } from './pick-screen';
 import { Confetti, CountingText, smooth } from './motion';
 import { Button, Card, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
 import { EDGE, GOLD, ON_GOLD, projectColour, SHADE, type, useColours } from './theme';
-import { dueText, fullDate, repeatText, words } from './words';
+import { dueText, fullDate, repeatText, weekText, words } from './words';
 
 /** What can slide up over a screen. */
 export type Sheet =
@@ -242,14 +242,14 @@ function TaskSheet({ id }: { id: number }) {
   const { standard, reached, contribution } = task;
   const normal = plan.contribution(task);
   const name = task.resultName ?? words.result;
-  const when = isHabit(task) ? repeatText(task.repeat) : dueText(task.due, day);
-  const isToday = !isHabit(task) || plan.isDue(task, day);
+  const when = hasDays(task) ? repeatText(task.repeat) : isWeekly(task) ? weekText(plan, task, day) : dueText(task.due, day);
+  const isToday = !hasDays(task) || plan.isDue(task, day);
   const { place } = navigator;
   return (
     <>
       <Words kind="h1">{task.title}</Words>
       <Dim style={styles.under}>{`${project.name}, ${when}`}</Dim>
-      {!isHabit(task) && !isDone(task) && (
+      {!hasDays(task) && !isDone(task) && (
         <View style={styles.when}>
           <WhenChoice pickedFor={task.pickedFor} onChange={(it) => store.pick(id, it)} />
         </View>

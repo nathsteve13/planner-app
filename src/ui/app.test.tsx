@@ -131,7 +131,7 @@ describe('planning', () => {
     await tapIcon('Add');
     await tap('A small step for one project');
     await type('Task', 'Learn 10 words');
-    await tap('Repeat');
+    await tap('Fixed days');
     await type('Contribution of the whole habit, in %', '20');
     await tap('Save task');
     see('Task saved');
@@ -258,6 +258,32 @@ describe('picking', () => {
       {},
       { title: 'Buy a notebook', tier: 1, pickedFor: null },
     ]);
+  });
+
+  test('plan gym 3 times a week, pick it and finish it', async () => {
+    const project = saveLanguageCourse(store);
+    await show();
+    await tapIcon('Add');
+    await tap('A small step for one project');
+    await type('Task', 'Gym');
+    await tap('Times a week');
+    await tap('3');
+    await tap('Save task');
+    expect(screen.queryByLabelText('Finish Gym')).toBeNull();
+    await tap('Pick for today');
+    see('0 of 3 this week');
+    await tapIcon('Gym');
+    await tap('Ready');
+    await tapIcon('Finish Gym');
+    await tap('Keep going');
+    see('Language course, 1 of 3 this week');
+    const gym = plan().openTasks(project)[0];
+    expect(gym).toMatchObject({ title: 'Gym', timesAWeek: 3 });
+    await tap('Pick for tomorrow');
+    await tapIcon('Gym');
+    await tap('Ready');
+    expect(plan().today(TODAY + 1)).toMatchObject([{ title: 'Gym' }]);
+    expect(plan().doneRow(gym, TODAY)).toBeDefined();
   });
 
   test('move a task to tomorrow from its sheet', async () => {

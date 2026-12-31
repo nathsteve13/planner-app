@@ -1,4 +1,4 @@
-import { type Day, type Weekday, weekday } from './day';
+import { type Day, type Weekday, weekday, weekStart } from './day';
 import { FULL, type Percent, total } from './percent';
 
 export const XP_TASK = 20;
@@ -27,7 +27,8 @@ export interface Project {
 
 /**
  * One row of the plan. It is one of three things:
- * a task that is done once, a habit with [repeat] days, or one finished day of a habit ([habitId]).
+ * a task that is done once, a habit, or one finished day of a habit ([habitId]).
+ * A habit has either [repeat] days, or a number of [timesAWeek] on days that the user picks.
  */
 export interface Task {
   readonly id: number;
@@ -40,6 +41,7 @@ export interface Task {
   /** The day when the user wants to do it. After that day an open task is back in the list. */
   readonly pickedFor: Day | null;
   readonly repeat: readonly Weekday[];
+  readonly timesAWeek: number | null;
   readonly plannedTimes: number;
   readonly tier: Tier;
   readonly habitId: number | null;
@@ -66,6 +68,7 @@ export const newTask = (task: Pick<Task, 'projectId' | 'title'> & Partial<Task>)
   due: null,
   pickedFor: null,
   repeat: [],
+  timesAWeek: null,
   plannedTimes: 0,
   tier: 1,
   habitId: null,
@@ -80,7 +83,11 @@ export const newTask = (task: Pick<Task, 'projectId' | 'title'> & Partial<Task>)
   ...task,
 });
 
-export const isHabit = (task: Task) => task.repeat.length > 0;
+/** A habit that comes by itself on its days. */
+export const hasDays = (task: Task) => task.repeat.length > 0;
+/** A habit such as gym 3 times a week, on days that the user picks. */
+export const isWeekly = (task: Task) => task.timesAWeek !== null;
+export const isHabit = (task: Task) => hasDays(task) || isWeekly(task);
 export const isDone = (task: Task) => task.doneOn !== null;
 export const reachedStandard = (task: Task) =>
   task.standard !== null && task.result !== null && task.result >= task.standard;
@@ -181,6 +188,12 @@ export class Plan {
     return this.daysByHabit.get(habitId)?.length ?? 0;
   }
 
+  /** How often the user finished a habit in the week of [day]. A week starts on Monday. */
+  doneThisWeek(habitId: number, day: Day): number {
+    const start = weekStart(day);
+    return (this.daysByHabit.get(habitId) ?? []).filter((it) => it.doneOn !== null && it.doneOn >= start && it.doneOn < start + 7).length;
+  }
+
   /** One day of a habit. The last day gives what is left, so all days together give exactly the contribution. */
   private perDay(habit: Task): Percent {
     if (habit.contribution === null || habit.plannedTimes === 0) return 0;
@@ -197,29 +210,36 @@ export class Plan {
   isDue(task: Task, day: Day): boolean {
     const project = this.projectById.get(task.projectId);
     if (!project || task.habitId !== null) return false;
-    if (isHabit(task)) return task.repeat.includes(weekday(day)) && project.start <= day && project.confirmedOn === null;
+    if (isWeekly(task)) return project.confirmedOn === null && (task.pickedFor === day || this.doneRow(task, day) !== undefined);
+    if (hasDays(task)) return task.repeat.includes(weekday(day)) && project.start <= day && project.confirmedOn === null;
     return isDone(task) ? task.doneOn === day : task.pickedFor === day;
   }
 
-  /** What the user picked for [day], with the most important first, and then the habits of that day. */
+  /** What the user picked for [day], with the most important first, and then the habits that come by themselves. */
   today(day: Day): Task[] {
     return this.allTasks()
       .filter((it) => this.isDue(it, day))
-      .sort((a, b) => +isHabit(a) - +isHabit(b) || byTier(a, b));
+      .sort((a, b) => +hasDays(a) - +hasDays(b) || byTier(a, b));
   }
 
-  /** Every open task that the user can pick, the most important and the most urgent first. */
-  toPick(): Task[] {
+  /**
+   * Everything that the user can pick for [day], the most important and the most urgent first.
+   * A weekly habit is there until it is finished on that day, also when its goal is reached: one more is a bonus.
+   */
+  toPick(day: Day): Task[] {
     return this.projects
       .filter((it) => it.confirmedOn === null)
       .flatMap((it) => this.tasks(it.id))
-      .filter((it) => !isDone(it) && !isHabit(it))
+      .filter((it) => !hasDays(it) && !this.doneRow(it, day))
       .sort(byTier);
   }
 
-  /** The tasks that wait in the list on [day] and need attention: picked for an earlier day, or due soon. */
+  /**
+   * The tasks that wait in the list on [day] and need attention: picked for an earlier day, or due soon.
+   * A weekly habit is never one of them, because skipping it is fine.
+   */
   forgotten(day: Day): { notFinished: Task[]; dueSoon: Task[] } {
-    const waiting = this.toPick().filter((it) => it.pickedFor === null || it.pickedFor < day);
+    const waiting = this.toPick(day).filter((it) => !isWeekly(it) && (it.pickedFor === null || it.pickedFor < day));
     const isSoon = (it: Task) => it.due !== null && it.due <= day + DUE_SOON;
     return { notFinished: waiting.filter((it) => it.pickedFor !== null && !isSoon(it)), dueSoon: waiting.filter(isSoon) };
   }

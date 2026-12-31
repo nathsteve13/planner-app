@@ -3,12 +3,12 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Day } from '../core/day';
-import { type Task, type Tier, TIERS } from '../core/plan';
+import { isWeekly, type Task, type Tier, TIERS } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Press } from './motion';
 import { Button, CheckBox, Chips, Choice, Dim, IconButton, Words } from './parts';
 import { EDGE, projectColour, useColours } from './theme';
-import { dueText, inLine, words } from './words';
+import { dueText, inLine, weekText, words } from './words';
 
 /** Every open task of every project. The user taps what to do today or tomorrow, and each tap is saved at once. */
 export function PickScreen({ first }: { first: Day }) {
@@ -20,7 +20,7 @@ export function PickScreen({ first }: { first: Day }) {
   const [projectId, setProjectId] = useState(0);
   // When the app stays open overnight, "tomorrow" has become today.
   const target = Math.max(chosen, today);
-  const all = plan.toPick();
+  const all = plan.toPick(target);
   const projects = plan.projects.filter((project) => all.some((it) => it.projectId === project.id));
   const filter = projects.some((it) => it.id === projectId) ? projectId : 0;
   const shown = all.filter((it) => filter === 0 || it.projectId === filter);
@@ -84,8 +84,9 @@ function PickRow({ task, target }: { task: Task; target: Day }) {
   if (!project) return null;
   const { due, pickedFor } = task;
   const on = pickedFor === target;
+  const weekly = isWeekly(task);
   const isLate = due !== null && due < target;
-  const other = pickedFor === null || on ? '' : pickedFor < day ? words.notFinishedOn(inLine(pickedFor, day)) : words.alreadyFor(inLine(pickedFor, day));
+  const other = pickedFor === null || on || (weekly && (pickedFor < day || plan.doneRow(task, day))) ? '' : pickedFor < day ? words.notFinishedOn(inLine(pickedFor, day)) : words.alreadyFor(inLine(pickedFor, day));
   return (
     <Press
       smallest={0.985}
@@ -100,7 +101,7 @@ function PickRow({ task, target }: { task: Task; target: Day }) {
         <Words kind="strong">{task.title}</Words>
         <Dim kind="small">{project.name}</Dim>
         <Words kind="small" colour={isLate ? c.error : c.dim}>
-          {[dueText(due, day), ...(other ? [other] : [])].join(', ')}
+          {[weekly ? weekText(plan, task, target) : dueText(due, day), ...(other ? [other] : [])].join(', ')}
         </Words>
       </View>
     </Press>

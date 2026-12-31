@@ -150,7 +150,7 @@ adb exec-out screencap -p >shots/started-again.png
 tap Add
 tap "A small step for one project"
 type_in "Task" "Learn 10 words"
-tap Repeat
+tap "Fixed days"
 scroll_and_tap "Save task"
 tap Today
 tap Menu

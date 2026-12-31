@@ -73,6 +73,7 @@ function readTask(value: unknown): TaskRow {
     due_day: orNull(row.due_day, day),
     day: orNull(row.day, day),
     repeat: whole(row.repeat, 0, 127),
+    times_a_week: orNull(row.times_a_week, (it) => whole(it, 1, 7)),
     planned_times: whole(row.planned_times),
     priority: whole(row.priority, 0, 2),
     habit_id: orNull(row.habit_id, (it) => whole(it, 1)),

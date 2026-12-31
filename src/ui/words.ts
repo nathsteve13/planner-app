@@ -1,5 +1,6 @@
 import { type Day, parts, WEEK, type Weekday, weekday } from '../core/day';
 import type { Problem } from '../core/drafts';
+import type { Plan, Task } from '../core/plan';
 
 /** All text for the user is in this file, in simple English. */
 export const words = {
@@ -42,11 +43,12 @@ export const words = {
   noDue: 'no due date',
 
   pickTitle: 'Pick your tasks',
-  pickHelp: 'Tap what you will do. Habits come by themselves.',
+  pickHelp: 'Tap what you will do. Habits with fixed days come by themselves.',
   allProjects: 'All',
   nothingToPick: 'No open tasks here. Add tasks to a project first.',
   pickedCount: (count: number, date: string) => (count === 1 ? `1 task for ${date}` : `${count} tasks for ${date}`),
   ready: 'Ready',
+  thisWeek: (done: number, goal: number) => (done < goal ? `${done} of ${goal} this week` : `${done} of ${goal} this week, more is a bonus`),
   notFinishedOn: (date: string) => `not finished ${date}`,
   alreadyFor: (date: string) => `picked for ${date}`,
   finishNamed: (task: string) => `Finish ${task}`,
@@ -122,7 +124,9 @@ export const words = {
   project: 'Project',
   howOften: 'How often',
   once: 'Once',
-  repeat: 'Repeat',
+  fixedDays: 'Fixed days',
+  timesAWeek: 'Times a week',
+  timesHelp: 'You pick the days yourself. More than your goal is a bonus.',
   daysLabel: 'Days',
   dueDate: 'Due date',
   doIt: 'When will you do it?',
@@ -272,3 +276,6 @@ export function dueText(due: Day | null, today: Day): string {
 
 /** A near date in the middle of a line: "today", "tomorrow", "yesterday" or "14 May". */
 export const inLine = (day: Day, today: Day) => (Math.abs(day - today) <= 1 ? nearDate(day, today).toLowerCase() : shortDate(day, today));
+
+/** Such as "1 of 3 this week". */
+export const weekText = (plan: Plan, { id, timesAWeek }: Task, day: Day) => words.thisWeek(plan.doneThisWeek(id, day), timesAWeek ?? 0);

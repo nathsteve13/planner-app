@@ -91,26 +91,53 @@ describe('picking tasks', () => {
 
   test('the list starts with Must, and then the earliest due date', () => {
     const tasks = [task(1, { tier: 2, due: day }), task(2, { due: day + 5 }), task(3, { due: day + 2 }), task(4, {}), task(5, { tier: 0, due: day + 90 })];
-    expect(ids(plan(tasks).toPick())).toEqual([5, 3, 2, 4, 1]);
+    expect(ids(plan(tasks).toPick(day))).toEqual([5, 3, 2, 4, 1]);
   });
 
   test('the list has no habits, no finished tasks and nothing from a confirmed project', () => {
     const tasks = [task(1, { repeat: WEEK }), task(2, { doneOn: day }), task(3, {})];
-    expect(ids(plan(tasks).toPick())).toEqual([3]);
-    expect(plan(tasks, { ...exam, confirmedOn: day }).toPick()).toEqual([]);
+    expect(ids(plan(tasks).toPick(day))).toEqual([3]);
+    expect(plan(tasks, { ...exam, confirmedOn: day }).toPick(day)).toEqual([]);
   });
 
   test('a picked task that is not finished is back in the list the next day', () => {
     const tasks = [task(1, { pickedFor: day, due: day + 30 })];
     expect(plan(tasks).forgotten(day).notFinished).toEqual([]);
     expect(plan(tasks).today(day + 1)).toEqual([]);
-    expect(ids(plan(tasks).toPick())).toEqual([1]);
+    expect(ids(plan(tasks).toPick(day))).toEqual([1]);
     expect(ids(plan(tasks).forgotten(day + 1).notFinished)).toEqual([1]);
   });
 
   test('a task that is due in 2 days gives a warning until it is picked', () => {
     const tasks = [task(1, { due: day + 2 }), task(2, { due: day + 3 }), task(3, { due: day + 2, pickedFor: day + 1 }), task(4, { due: day - 1 })];
     expect(ids(plan(tasks).forgotten(day).dueSoon)).toEqual([4, 1]);
+  });
+});
+
+describe('a habit some times a week', () => {
+  const gym = newTask({ id: 1, projectId: 1, title: 'Gym', timesAWeek: 3 });
+  /** The finished days, as a number of days from Wednesday. */
+  const after = (...days: number[]) => plan([gym, ...days.map((it, i) => ({ ...plan([gym]).finish(gym, day + it), id: 10 + i }))]);
+
+  test('it never comes by itself, and only on the day that the user picked', () => {
+    expect(plan([gym]).today(day)).toEqual([]);
+    expect(plan([{ ...gym, pickedFor: day }]).today(day)).toHaveLength(1);
+  });
+
+  test('skipping it gives no warning', () => {
+    expect(plan([{ ...gym, pickedFor: day - 1 }]).forgotten(day)).toEqual({ notFinished: [], dueSoon: [] });
+  });
+
+  test('it counts from Monday to Sunday, and a new week starts at 0', () => {
+    expect(after(-3, -2, 0).doneThisWeek(1, day)).toBe(2); // Sunday was in the week before
+    expect(after(-2, 0).doneThisWeek(1, day + 4)).toBe(2);
+    expect(after(-2, 0).doneThisWeek(1, day + 5)).toBe(0);
+  });
+
+  test('a 4th time in the week is possible, and once a day is enough', () => {
+    expect(after(-2, -1, 0).toPick(day)).toEqual([]);
+    expect(after(-2, -1, 0).toPick(day + 1)).toEqual([gym]);
+    expect(after(0).today(day)).toEqual([gym]);
   });
 });
 

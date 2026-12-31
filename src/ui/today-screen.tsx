@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Day } from '../core/day';
 import { percentText, plainNumber } from '../core/percent';
-import { DUE_SOON, isDone, isHabit, type Plan, type Task, XP_TASK } from '../core/plan';
+import { DUE_SOON, hasDays, isDone, type Plan, type Task, XP_TASK } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Icon, type IconName } from './icons';
 import { Item, Press } from './motion';
@@ -11,16 +11,16 @@ import type { Tab } from './navigation';
 import { Button, Card, CheckBox, Dim, IconButton, TierTag, Words } from './parts';
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, useColours } from './theme';
-import { dueText, longDate, words } from './words';
+import { dueText, longDate, weekText, words } from './words';
 
 export function TodayScreen() {
   const { plan, day } = useData();
   const { open, navigator } = useDesk();
   const { onSky } = useColours();
   const today = plan.today(day);
-  const habits = today.filter(isHabit);
-  const picked = today.filter((it) => !isHabit(it));
-  const forTomorrow = plan.toPick().filter((it) => it.pickedFor === day + 1).length;
+  const habits = today.filter(hasDays);
+  const picked = today.filter((it) => !hasDays(it));
+  const forTomorrow = plan.toPick(day + 1).filter((it) => it.pickedFor === day + 1).length;
   const pick = (chosen: Day) => navigator.go({ screen: 'pick', day: chosen });
   const left = today.filter((it) => !plan.doneRow(it, day)).length;
   const days = words.days(plan.streak(day));
@@ -148,9 +148,9 @@ function TodayTask({ task }: { task: Task }) {
             {task.title}
           </Words>
           <View style={styles.under}>
-            {!isHabit(task) && <TierTag tier={task.tier} />}
+            {!hasDays(task) && <TierTag tier={task.tier} />}
             <Dim kind="small" style={styles.underText}>
-              {underTitle(task, project.name, day)}
+              {task.timesAWeek === null ? underTitle(task, project.name, day) : `${project.name}, ${weekText(plan, task, day)}`}
             </Dim>
           </View>
         </View>
