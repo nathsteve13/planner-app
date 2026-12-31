@@ -19,7 +19,8 @@ export type Place =
   | { screen: Tab | 'backup' | 'reminders' }
   | { screen: 'milestone' | 'milestoneForm'; id: number }
   | { screen: 'project'; id: number; isNew?: boolean }
-  | { screen: 'gymSession' | 'gymHistory' | 'exercises' | 'import' }
+  | { screen: 'gymSession' | 'gymHistory' | 'exercises' }
+  | { screen: 'import'; text?: string }
   | { screen: 'ownExercise'; exercise?: string }
   | { screen: 'review' }
   | { screen: 'note'; id: number }

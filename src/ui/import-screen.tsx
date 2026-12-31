@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { EXERCISES } from '../core/exercises';
 import { examplePlan, isWhole, type PlanFile, type ReadPlanFile, readPlanFile } from '../core/plan-file';
+import { readBackup } from '../data/backup';
 import { openText } from '../data/files';
 import { useData, useDesk } from './desk';
 import { Page } from './forms';
@@ -13,61 +14,59 @@ import { fileProblemText, words } from './words';
 const MAX_LETTERS = 2_000_000;
 const MAX_SHOWN = 12;
 
-/** Reads a plan from a file or from pasted text, shows what it found, and saves it only after a tap on Import. */
-export function ImportScreen() {
+/**
+ * Reads a plan from a file or from pasted text, and saves it only after a tap on Import. What it found takes the place
+ * of the text, because a long text would hide the result and the button. [start] is a text that is already chosen.
+ */
+export function ImportScreen({ start }: { start?: string }) {
   const { plan, gym, day } = useData();
-  const { say } = useDesk();
-  const [text, setText] = useState('');
-  const [read, setRead] = useState<ReadPlanFile | null>(null);
+  const { say, open } = useDesk();
+  const [text, setText] = useState(start ?? '');
+  const [read, setRead] = useState<ReadPlanFile | null>(() => (start === undefined ? null : readPlanFile(start, plan, gym)));
   const check = (it: string) => setRead(readPlanFile(it, plan, gym));
   const choose = async () => {
     const it = await openText();
     if (it === undefined) return;
     if (it === null) return say(words.cannotRead);
+    const saved = readBackup(it);
+    if (!saved.problem) return open({ kind: 'restore', backup: saved.backup });
     setText(it);
     check(it);
   };
+  if (read) {
+    return (
+      <Page title={words.importPlan}>
+        {read.file && <Found key={text} file={read.file} />}
+        {!read.file && (
+          <Item>
+            <Words kind="h3" style={styles.title}>
+              {words.fixFirst}
+            </Words>
+            {read.mistakes.slice(0, MAX_SHOWN).map((it, index) => (
+              <Card key={index} warm style={styles.card}>
+                {it.where && <Words kind="strong">{words.inFile(it.where)}</Words>}
+                <Words>{fileProblemText(it)}</Words>
+              </Card>
+            ))}
+            {read.mistakes.length > MAX_SHOWN && <Dim>{words.moreMistakes(read.mistakes.length - MAX_SHOWN)}</Dim>}
+          </Item>
+        )}
+        <View style={styles.pair}>
+          <Button text={words.seeText} kind="text" style={styles.grow} onPress={() => setRead(null)} />
+          <Button text={words.chooseOther} kind="second" style={styles.grow} onPress={choose} />
+        </View>
+      </Page>
+    );
+  }
   return (
     <Page title={words.importPlan}>
       <Dim>{words.importHelp}</Dim>
       <Button text={words.chooseFile} onPress={choose} style={styles.gap} />
-      <Field
-        label={words.planText}
-        value={text}
-        long
-        maxLength={MAX_LETTERS}
-        onChange={(it) => {
-          setText(it);
-          setRead(null);
-        }}
-      />
+      <Field label={words.planText} value={text} long maxLength={MAX_LETTERS} onChange={setText} />
       <View style={styles.pair}>
-        <Button
-          text={words.useExample}
-          kind="text"
-          style={styles.grow}
-          onPress={() => {
-            setText(examplePlan(day));
-            setRead(null);
-          }}
-        />
+        <Button text={words.useExample} kind="text" style={styles.grow} onPress={() => setText(examplePlan(day))} />
         <Button text={words.checkPlan} kind="second" style={styles.grow} onPress={() => check(text)} />
       </View>
-      {read?.file && <Found key={text} file={read.file} />}
-      {read && !read.file && (
-        <Item>
-          <Words kind="h3" style={styles.title}>
-            {words.fixFirst}
-          </Words>
-          {read.mistakes.slice(0, MAX_SHOWN).map((it, index) => (
-            <Card key={index} warm style={styles.card}>
-              {it.where && <Words kind="strong">{words.inFile(it.where)}</Words>}
-              <Words>{fileProblemText(it)}</Words>
-            </Card>
-          ))}
-          {read.mistakes.length > MAX_SHOWN && <Dim>{words.moreMistakes(read.mistakes.length - MAX_SHOWN)}</Dim>}
-        </Item>
-      )}
     </Page>
   );
 }
@@ -97,6 +96,7 @@ function Found({ file }: { file: PlanFile }) {
       {count(words.projects, file.projects.length)}
       {count(words.tasks, file.projects.reduce((sum, it) => sum + it.tasks.length, 0))}
       {count(words.gymDays, file.gym?.days.length ?? 0)}
+      {count(words.updates, same.length)}
       {file.unknown.map(({ name, near }) => (
         <Card key={name} warm style={styles.card}>
           <Words kind="strong">{words.unknownExercise(name)}</Words>
@@ -107,6 +107,12 @@ function Found({ file }: { file: PlanFile }) {
           />
         </Card>
       ))}
+      {file.gym && gym && gym.routine.days.length > 0 && (
+        <Card style={styles.card}>
+          <Words>{words.replaceRoutine}</Words>
+        </Card>
+      )}
+      <Button text={ready ? words.importNow : words.chooseAbove} onPress={save} style={[styles.gap, !ready && styles.off]} />
       {same.map((it) => (
         <Card key={it.name} style={styles.card}>
           <Words kind="strong">{words.youHave(it.name)}</Words>
@@ -120,12 +126,6 @@ function Found({ file }: { file: PlanFile }) {
           )}
         </Card>
       ))}
-      {file.gym && gym && gym.routine.days.length > 0 && (
-        <Card style={styles.card}>
-          <Words>{words.replaceRoutine}</Words>
-        </Card>
-      )}
-      <Button text={ready ? words.importNow : words.chooseAbove} onPress={save} style={[styles.gap, !ready && styles.off]} />
     </Item>
   );
 }

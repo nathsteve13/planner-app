@@ -184,7 +184,7 @@ function screenOf(place: Place) {
     case 'note':
       return <NoteScreen id={place.id} />;
     case 'import':
-      return <ImportScreen />;
+      return <ImportScreen start={place.text} />;
     case 'review':
       return <ReviewScreen />;
     case 'gym':

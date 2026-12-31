@@ -285,6 +285,22 @@ sleep 2
 drawn city
 adb exec-out screencap -p >shots/updated-back.png
 
+# A plan from a file that the user chooses with Android.
+python3 - docs/plan-file.md build/plan.json <<'PYTHON'
+import re, sys
+open(sys.argv[2], "w").write(re.search("```json\n(.*?)```", open(sys.argv[1]).read(), re.S)[1])
+PYTHON
+adb push build/plan.json /sdcard/Download/plan.json
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/plan.json >/dev/null
+tap Add
+tap "Import a plan"
+tap "Choose a file"
+tap plan.json
+wait_for Found
+adb exec-out screencap -p >shots/import.png
+tap Import
+wait_for "New language"
+
 if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id" || adb logcat -d | grep "ANR in $id"; then
     adb logcat -d -b crash
     echo "FAILED: the app crashed." >&2

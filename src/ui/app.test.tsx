@@ -7,8 +7,7 @@ import { WEEK } from '../core/day';
 import { EXAMPLE_DAYS } from '../core/gym';
 import { newNote } from '../core/notes';
 import { newMilestone, newProject, newTask } from '../core/plan';
-import { readBackup } from '../data/backup';
-import { openBackup, openText, saveBackup } from '../data/files';
+import { openText, saveBackup } from '../data/files';
 import { Store } from '../data/store';
 import { showNow } from '../../modules/reminders';
 import { App } from './app';
@@ -523,6 +522,23 @@ describe('importing a plan', () => {
     see('Fix this first');
     see('"finished_when" is missing.');
     expect(plan().projects).toEqual([]);
+    // The text comes back, so the user can correct it.
+    seeNot('Or paste it here');
+    await tap('See the text');
+    see('Or paste it here');
+  });
+
+  test('a backup opens here too, and replaces nothing before a tap', async () => {
+    saveLanguageCourse(store);
+    const backup = store.export();
+    await act(() => store.deleteProject(plan().projects[0]));
+    jest.mocked(openText).mockResolvedValue(backup);
+    await open();
+    await tap('Choose a file');
+    see('Restore this backup?');
+    expect(plan().projects).toEqual([]);
+    await tap('Replace and restore');
+    expect(plan().projects).toHaveLength(1);
   });
 
   test('a file adds milestones to my projects, and finished tasks stay', async () => {
@@ -976,7 +992,7 @@ describe('backup', () => {
       file = text;
       return true;
     });
-    jest.mocked(openBackup).mockImplementation(async () => readBackup(file));
+    jest.mocked(openText).mockImplementation(async () => file);
     await openScreen();
     see('Never');
     await tap('Export now');
@@ -992,9 +1008,18 @@ describe('backup', () => {
     expect(tasks()).toHaveLength(4);
   });
 
+  test('a plan file opens the import', async () => {
+    jest.mocked(openText).mockResolvedValue('{ "format": 1, "milestones": [{ "name": "Year 1", "start": "2027-01-01", "end": "2027-12-31" }] }');
+    await openScreen();
+    await tap('Restore from a file');
+    see('Found');
+    await tap('Import');
+    expect(plan().milestones.map((it) => it.name)).toEqual(['Year 1']);
+  });
+
   test('a wrong file changes nothing', async () => {
     saveLanguageCourse(store);
-    jest.mocked(openBackup).mockResolvedValue({ problem: 'bad' });
+    jest.mocked(openText).mockResolvedValue('{ "app": "other" }');
     await openScreen();
     await tap('Restore from a file');
     see('This file is not a backup of this app, or it is damaged. Nothing changed.');
