@@ -244,7 +244,8 @@ sleep 2
 adb exec-out screencap -p >shots/reminders.png
 adb shell dumpsys notification --noredact | grep -q "Notifications work" || { echo "FAILED: no notification." >&2; exit 1; }
 adb shell dumpsys alarm | grep -q "$id/app.planner.reminders.ReminderReceiver" || { echo "FAILED: Android does not wait for the next reminder." >&2; exit 1; }
-tap Back
+# The notification covers the Back button for some seconds, so this uses the Back of Android.
+adb shell input keyevent BACK
 
 # A gym session, and the 3D body.
 tap Gym
@@ -311,10 +312,10 @@ adb shell input keyevent HOME
 sleep 2
 adb shell am kill "$id"
 adb shell settings put global auto_time 0
-adb shell 'date "$(date -d "@$(($(date +%s) + 86400))" +%m%d)0629$(date +%Y).45"'
+adb shell 'date "$(date -d "@$(($(date +%s) + 86400))" +%m%d0629%Y.45)"'
 for _ in $(seq 20); do
     sleep 3
-    if came=$(adb shell dumpsys notification --noredact | grep -m1 "Plan your day"); then break; fi
+    if came=$(adb shell dumpsys notification --noredact | grep "Plan your day"); then break; fi
 done
 [[ -n ${came:-} ]] || { adb shell date; adb shell dumpsys alarm | grep -A8 "$id" | head -30; echo "FAILED: Plan your day did not come at its hour." >&2; exit 1; }
 
