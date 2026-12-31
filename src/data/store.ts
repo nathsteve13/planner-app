@@ -2,10 +2,11 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { type Day, planningDay } from '../core/day';
 import type { Percent } from '../core/percent';
 import { type Gym, gymOf, type OpenSession, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
+import { CATEGORIES, type Note } from '../core/notes';
 import { hasDays, isDone, type Milestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
 import {
-  fromMilestone, fromProject, fromTask, type MilestoneRow, prepare, type ProjectRow, type TaskRow, toMilestone, toProject, toTask,
+  fromMilestone, fromNote, fromProject, fromTask, type MilestoneRow, type NoteRow, prepare, type ProjectRow, type TaskRow, toMilestone, toNote, toProject, toTask,
 } from './database';
 
 /** What the screens show. A change makes a new one. */
@@ -17,6 +18,8 @@ export interface Data {
   readonly gym: Gym | null;
   /** The gym session that is not finished yet. */
   readonly session: OpenSession | null;
+  readonly notes: readonly Note[];
+  readonly categories: readonly string[];
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -193,10 +196,33 @@ export class Store {
     else this.db.runSync('DELETE FROM settings WHERE name = ?', SESSION);
   }
 
+  // Notes
+
+  /** Saves a new or changed note, or one that was just deleted. */
+  saveNote(note: Note): number {
+    return this.change(() => this.write('notes', fromNote(note)));
+  }
+
+  deleteNote(note: Note) {
+    this.change(() => this.db.runSync('DELETE FROM notes WHERE id = ?', note.id));
+  }
+
+  addCategory(name: string) {
+    this.change(() => this.set(CATEGORIES_KEY, JSON.stringify([...this.data.categories, name])));
+  }
+
+  /** Makes a task of a note, and the note remembers it. */
+  taskFromNote(note: Note, task: Task) {
+    this.change(() => {
+      const taskId = this.write('tasks', fromTask(task));
+      this.write('notes', fromNote({ ...note, taskId }));
+    });
+  }
+
   // Backup
 
   export(): string {
-    return writeBackup({ day: this.data.day, ...this.rows() });
+    return writeBackup({ day: this.data.day, ...this.rows(), categories: this.data.categories });
   }
 
   exported() {
@@ -206,11 +232,13 @@ export class Store {
   /** Replaces everything. If anything goes wrong, the old data stays. */
   restore(backup: Backup) {
     this.change(() => {
-      this.db.execSync('DELETE FROM tasks; DELETE FROM projects; DELETE FROM milestones');
+      this.db.execSync('DELETE FROM tasks; DELETE FROM projects; DELETE FROM milestones; DELETE FROM notes');
       this.setSession(null);
       for (const it of backup.milestones) this.write('milestones', it);
       for (const it of backup.projects) this.write('projects', it);
       for (const it of backup.tasks) this.write('tasks', it);
+      for (const it of backup.notes) this.write('notes', it);
+      this.set(CATEGORIES_KEY, JSON.stringify(backup.categories));
     });
   }
 
@@ -233,7 +261,8 @@ export class Store {
   }
 
   private read(): Data {
-    const { milestones, projects, tasks } = this.rows();
+    const { milestones, projects, tasks, notes } = this.rows();
+    const categories = this.setting(CATEGORIES_KEY);
     const plan = new Plan(projects.map(toProject), tasks.map(toTask), milestones.map(toMilestone));
     const lastBackup = this.setting(LAST_BACKUP);
     const gym = gymOf(plan);
@@ -242,6 +271,8 @@ export class Store {
       day: planningDay(this.now()),
       lastBackup: lastBackup === null ? null : Number(lastBackup),
       gym,
+      notes: notes.map(toNote),
+      categories: categories === null ? CATEGORIES : (JSON.parse(categories) as string[]),
       session: gym && readOpenSession(this.setting(SESSION)),
     };
   }
@@ -251,11 +282,12 @@ export class Store {
       milestones: this.db.getAllSync<MilestoneRow>('SELECT * FROM milestones ORDER BY id'),
       projects: this.db.getAllSync<ProjectRow>('SELECT * FROM projects ORDER BY id'),
       tasks: this.db.getAllSync<TaskRow>('SELECT * FROM tasks ORDER BY id'),
+      notes: this.db.getAllSync<NoteRow>('SELECT * FROM notes ORDER BY id'),
     };
   }
 
   /** Adds a row, or changes the one with the same ID. Columns that are not in [row], such as details, stay as they are. */
-  private write(table: 'milestones' | 'projects' | 'tasks', row: Partial<MilestoneRow> | Partial<ProjectRow> | Partial<TaskRow>): number {
+  private write(table: 'milestones' | 'projects' | 'tasks' | 'notes', row: Partial<NoteRow> | Partial<MilestoneRow> | Partial<ProjectRow> | Partial<TaskRow>): number {
     const { id, ...rest } = row;
     const names = ['id', ...Object.keys(rest)];
     this.db.runSync(
@@ -277,3 +309,4 @@ export class Store {
 
 const LAST_BACKUP = 'last_backup';
 const SESSION = 'gym_session';
+const CATEGORIES_KEY = 'categories';

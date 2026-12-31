@@ -173,6 +173,11 @@ export class Plan {
     this.level = levelOf(this.xp);
   }
 
+  /** Everything that was finished, also in projects that are deleted now. */
+  get finishedRows(): readonly Task[] {
+    return this.rows.filter(isDone);
+  }
+
   project(id: number): Project | undefined {
     return this.projectById.get(id);
   }
