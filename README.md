@@ -2,7 +2,14 @@
 
 A free planner for Android, and later for iPhone, that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
 
-**Status:** step 1 of 7. You can plan projects, tasks and habits, finish them with a result, and export or restore everything. You pick the tasks for tomorrow from one list, and a home screen widget shows the tasks of today.
+**Status:** every planned part is there, and the owner is testing it. You can:
+
+- plan milestones, projects, tasks and habits, and see them on a time line and as a city in 3D
+- pick the tasks for tomorrow, choose the mood of the day, and finish tasks with a result
+- record gym sessions with sets and weights, and see the level of each muscle on a 3D body
+- write evaluation notes and do a weekly review
+- import a plan from a JSON file ([how to write one](docs/plan-file.md)), and export or restore everything
+- get reminders, and see today's tasks on the home screen
 
 ## Try the design
 
@@ -28,6 +35,8 @@ The last command makes "Planner Test", which installs beside the real app. It is
 | `src/data` | The SQLite database, export and restore |
 | `src/ui` | Screens, animations and texts |
 | `src/widget` | The home screen widget for Android |
+| `src/reminders` | What a reminder says, and when |
+| `modules/reminders` | The small Android part that shows reminders without internet |
 | `plugins` | Settings for the Android app: size and signing |
 | `design` | The playable design and its source |
 | `docs` | Rules and decisions |

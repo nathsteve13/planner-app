@@ -17,6 +17,7 @@ import { ImportScreen } from './import-screen';
 import { EvaluateScreen, NoteScreen, ReviewScreen } from './notes/note-screens';
 import { Message, type Note } from './message';
 import { type Place, Stage, tabOf, useNavigator } from './navigation';
+import { Night } from './night';
 import { PickScreen } from './pick-screen';
 import { MilestoneScreen, MilestonesScreen } from './milestone-screens';
 import { ProjectScreen } from './project-screens';
@@ -150,7 +151,7 @@ function Planner({ store }: { store: Store }) {
 
   const tab = tabOf(navigator.place);
   // Only the sky of a bad day is dark in the light theme.
-  const hasDarkSky = data.mood === 0 && ['today', 'project', 'milestone'].includes(navigator.place.screen);
+  const hasDarkSky = data.mood === 0 && (['today', 'project', 'milestone'].includes(navigator.place.screen) || (navigator.place.screen === 'milestones' && data.plan.projects.length > 0));
   return (
     <DeskContext value={desk}>
       <DataContext value={data}>
@@ -163,6 +164,7 @@ function Planner({ store }: { store: Store }) {
           {/* A message sits where the Save button of a form is, so it leaves when a form opens. */}
           <Message note={tab === null && FORMS.includes(navigator.place.screen) ? null : note} onGone={() => setNote(null)} overTabs={tab !== null} />
           <SheetHost sheet={sheet} />
+          <Night day={data.day} width={width} />
         </KeyboardAvoidingView>
       </DataContext>
     </DeskContext>
@@ -214,7 +216,7 @@ function screenOf(place: Place) {
     case 'milestoneForm':
       return <MilestoneForm id={place.id} />;
     case 'project':
-      return <ProjectScreen id={place.id} />;
+      return <ProjectScreen id={place.id} isNew={place.isNew} />;
     case 'projectForm':
       return <ProjectForm id={place.id} milestoneId={place.milestoneId} />;
     case 'taskForm':

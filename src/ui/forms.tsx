@@ -69,7 +69,7 @@ export function ProjectForm({ id, milestoneId = null }: { id: number; milestoneI
     check(checkProject(draft, old), (project) => {
       const saved = store.saveProject(project);
       if (old) navigator.back();
-      else navigator.land('milestones', ...(milestone ? [{ screen: 'milestone' as const, id: milestone.id }] : []), { screen: 'project', id: saved });
+      else navigator.land('milestones', ...(milestone ? [{ screen: 'milestone' as const, id: milestone.id }] : []), { screen: 'project', id: saved, isNew: true });
       say(old ? words.projectSaved : words.projectCreated);
     });
   return (

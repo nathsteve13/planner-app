@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { cityOf, districtOf } from '../core/city';
 import type { Day } from '../core/day';
 import { FULL, percentText } from '../core/percent';
 import { DAYS_TO_BRING_BACK, isDone, isLate, isOpen, type Milestone, type Plan, type Project } from '../core/plan';
@@ -27,9 +29,11 @@ const projectBar = (plan: Plan, day: Day, { go }: Navigator, it: Project, marks 
 
 /** The Milestones tab: the whole plan on one time line, and then each milestone. */
 export function MilestonesScreen() {
-  const { plan, day } = useData();
+  const { plan, day, mood } = useData();
   const { store, navigator } = useDesk();
+  const { onSkies } = useColours();
   const { top } = useSafeAreaInsets();
+  const plots = useMemo(() => cityOf(plan), [plan]);
   const { milestones } = plan;
   const loose = plan.looseProjects();
   const rows: GanttRow[] = [
@@ -50,10 +54,21 @@ export function MilestonesScreen() {
   const addMilestone = () => navigator.go({ screen: 'milestoneForm', id: 0 });
   const addProject = () => navigator.go({ screen: 'projectForm', id: 0 });
   return (
-    <ScrollView contentContainerStyle={[styles.list, { paddingTop: top + EDGE }]}>
-      <Words kind="h1" style={styles.side}>
-        {words.tabs.milestones}
-      </Words>
+    <ScrollView contentContainerStyle={[styles.list, plots.length === 0 && { paddingTop: top + EDGE }]}>
+      {plots.length > 0 ? (
+        <Sky city={{ plots, label: words.cityOfAll, height: 300, tap: true }}>
+          <Words kind="h1" colour={onSkies[mood]}>
+            {words.tabs.milestones}
+          </Words>
+          <Words kind="strong" colour={onSkies[mood]}>
+            {words.eachBlock}
+          </Words>
+        </Sky>
+      ) : (
+        <Words kind="h1" style={styles.side}>
+          {words.tabs.milestones}
+        </Words>
+      )}
       {rows.length === 0 ? (
         <Empty tab="milestones">
           <Button text={words.addMilestone} onPress={addMilestone} />
@@ -143,6 +158,7 @@ export function MilestoneScreen({ id }: { id: number }) {
   const { navigator } = useDesk();
   const { onSkies, ink } = useColours();
   const onSky = onSkies[mood];
+  const plots = useMemo(() => [districtOf(plan, plan.projectsIn(id))], [plan, id]);
   const milestone = plan.milestone(id);
   if (!milestone) return null;
   const progress = plan.milestoneProgress(id);
@@ -151,8 +167,8 @@ export function MilestoneScreen({ id }: { id: number }) {
   const rows = projects.map((it) => projectBar(plan, day, navigator, it, true));
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Sky>
-        <View style={styles.row}>
+      <Sky city={projects.length > 0 ? { plots, label: words.districtLabel(milestone.name), height: 330, tap: true } : undefined}>
+        <View style={styles.row} pointerEvents="box-none">
           <IconButton icon="back" label={words.back} onSky onPress={navigator.back} />
           <View style={styles.grow}>
             <Words kind="h2" colour={onSky}>

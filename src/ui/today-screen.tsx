@@ -1,11 +1,13 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { districtOf, projectsNow } from '../core/city';
 import { type Day, weekday } from '../core/day';
 import { moodDay, MOODS } from '../core/mood';
 import { percentText, plainNumber } from '../core/percent';
 import { DUE_SOON, hasDays, isDone, type Plan, type Task, XP_TASK } from '../core/plan';
+import { CityPicture, type CityProps, SkyThings } from './city';
 import { useData, useDesk } from './desk';
 import { Icon, type IconName } from './icons';
 import { Item, Press } from './motion';
@@ -20,6 +22,10 @@ export function TodayScreen() {
   const { plan, day, mood } = useData();
   const { store, open, navigator } = useDesk();
   const onSky = useColours().onSkies[mood];
+  const plots = useMemo(() => {
+    const projects = projectsNow(plan, day);
+    return projects.length > 0 ? [districtOf(plan, projects)] : [];
+  }, [plan, day]);
   const { now: today, later, extra } = moodDay(plan, day, mood);
   const habits = today.filter(hasDays);
   const picked = today.filter((it) => !hasDays(it));
@@ -29,14 +35,14 @@ export function TodayScreen() {
   const days = words.days(plan.streak(day));
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Sky>
-        <View style={styles.row}>
+      <Sky city={plots.length > 0 ? { plots, label: words.cityLabel, height: 356, tap: true } : undefined}>
+        <View style={styles.row} pointerEvents="box-none">
           <Words kind="h1" colour={onSky} style={styles.grow}>
             {longDate(day)}
           </Words>
           <IconButton icon="menu" label={words.menu} onSky onPress={() => open({ kind: 'menu' })} />
         </View>
-        <View style={styles.pills}>
+        <View style={styles.pills} pointerEvents="box-none">
           <Pill text={words.level(plan.level)} onPress={() => open({ kind: 'level' })} />
           <Pill text={days} icon="fire" label={words.streakLabel(days)} onPress={() => open({ kind: 'level' })} />
         </View>
@@ -163,17 +169,37 @@ function MoodSky({ sky, on }: { sky: string; on: boolean }) {
 }
 
 /** The top of a screen. The page below it starts with round corners. */
-export function Sky({ children }: { children: ReactNode }) {
+type SkyCity = Pick<CityProps, 'plots' | 'label' | 'shows' | 'wait' | 'tap'> & {
+  /** The height of the whole sky, without the space for the clock of the phone. */
+  height: number;
+};
+
+/** The top of a screen. With a [city], the 3D picture stands behind the title. */
+export function Sky({ city, children }: { city?: SkyCity; children: ReactNode }) {
   const { mood } = useData();
   const c = useColours();
   const { top } = useSafeAreaInsets();
+  const [title, setTitle] = useState(0);
+  const height = Math.max((city?.height ?? 0) + top, title + 210);
   return (
-    <View style={{ backgroundImage: c.skies[1] }}>
+    <View style={[{ backgroundImage: c.skies[1] }, city && { height }]}>
       {[0, 2].map((it) => (
         <MoodSky key={it} sky={c.skies[it]} on={mood === it} />
       ))}
-      <View style={[styles.sky, { paddingTop: top + 16 }]}>{children}</View>
-      <View style={[styles.round, { backgroundColor: c.back }]} />
+      {city && title > 0 && (
+        <View style={StyleSheet.absoluteFill}>
+          <SkyThings top={title} />
+          <CityPicture {...city} height={height} top={title} bottom={BELOW_CITY} />
+        </View>
+      )}
+      <View
+        pointerEvents="box-none"
+        onLayout={({ nativeEvent }) => setTitle(nativeEvent.layout.height)}
+        style={[styles.sky, { paddingTop: top + 16 }, city && styles.overCity]}
+      >
+        {children}
+      </View>
+      <View style={[styles.round, { backgroundColor: c.back }, city && styles.end]} />
     </View>
   );
 }
@@ -257,7 +283,12 @@ export function Empty({ tab, children }: { tab: Tab; children?: ReactNode }) {
   );
 }
 
+/** The round corners of the page, and a little air. */
+const BELOW_CITY = 42;
+
 const styles = StyleSheet.create({
+  overCity: { paddingBottom: 8 },
+  end: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   later: { minHeight: 56, paddingVertical: 9, borderTopWidth: 1 },
   write: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
   page: { paddingBottom: 28 },

@@ -27,6 +27,11 @@ export const words = {
     gym: ['No gym yet', 'Record your exercises, sets and weights, and see each muscle grow.'],
   },
   firstProject: 'Create my first project',
+  cityLabel: 'Your city in 3D. Drag to turn it, and tap a building to open its project.',
+  cityOfAll: 'Your whole plan as a city in 3D. Drag to turn it, and tap a building to open its project.',
+  districtLabel: (name: string) => `The buildings of ${name} in 3D. Drag to turn them, and tap one to open its project.`,
+  buildingLabel: (name: string) => `The building of ${name} in 3D. Drag to turn it.`,
+  eachBlock: 'Each block is work you finished',
 
   level: (level: number) => `Level ${level}`,
   streakLabel: (days: string) => `Streak: ${days}`,

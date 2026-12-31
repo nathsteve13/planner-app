@@ -51,7 +51,8 @@ export function Turning({ ref, model, label, yaw = 0, speed = 0.012, onReady, on
     try {
       stage.start(gl, model);
       onReady?.();
-    } catch {
+    } catch (e) {
+      console.error(e);
       onFail();
     }
   };

@@ -16,6 +16,7 @@ import type { Backup } from '../data/backup';
 import type { Data } from '../data/store';
 import { addWidget } from '../widget/home-screen';
 import { exportAll } from './backup-screen';
+import { BuildingPicture } from './city';
 import { DataContext, useData, useDesk } from './desk';
 import { WhenChoice } from './pick-screen';
 import { MuscleSheet } from './gym/muscle-sheet';
@@ -417,6 +418,8 @@ function DoneSheet({ rowId, before, newLevel }: { rowId: number; before: Percent
   const { place } = navigator;
   return (
     <>
+      {/* The new blocks fall on the building. A habit without a % adds none. */}
+      {earned > 0 && <BuildingPicture key={rowId} project={project} added={now - before} shows="drop" label={words.buildingLabel(project.name)} />}
       <View style={styles.row}>
         <Words kind="h1">{earned > 0 ? words.plusPercent(percentText(earned)) : words.plusXp(xpOf(row))}</Words>
         <Dim style={[styles.grow, styles.end]}>{task.title}</Dim>
@@ -507,6 +510,7 @@ function CompleteSheet({ id }: { id: number }) {
   if (!project) return null;
   return (
     <>
+      <BuildingPicture project={project} shows="lights" label={words.buildingLabel(project.name)} />
       <Words kind="h1">{words.projectComplete(project.name)}</Words>
       <Words style={styles.under}>{words.projectCompleteText(project.finishedWhen, XP_PROJECT)}</Words>
       <Button
