@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { FULL, plainNumber } from '../core/percent';
-import { openBackup, saveBackup } from '../data/files';
+import { isPlanFile } from '../core/plan-file';
+import { readBackup } from '../data/backup';
+import { openText, saveBackup } from '../data/files';
 import { type Desk, useData, useDesk } from './desk';
 import { Page } from './forms';
 import { Button, Dim, ProgressBar, ValueRow, Words } from './parts';
@@ -13,8 +15,11 @@ export function BackupScreen() {
   const desk = useDesk();
   const used = desk.store.bytes() / 1_000_000;
   const restore = async () => {
-    const read = await openBackup();
-    if (!read) return;
+    const text = await openText();
+    if (text === undefined) return;
+    if (text === null) return desk.say(words.cannotRead);
+    if (isPlanFile(text)) return desk.navigator.go({ screen: 'import', text });
+    const read = readBackup(text);
     if (read.problem) desk.say(read.problem === 'newer' ? words.newerBackup : words.badBackup);
     else desk.open({ kind: 'restore', backup: read.backup });
   };

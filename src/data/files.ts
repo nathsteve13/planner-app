@@ -1,6 +1,5 @@
 import { Directory, File } from 'expo-file-system';
 import { type Day, dayCode } from '../core/day';
-import { type ReadBackup, readBackup } from './backup';
 
 /** The user chooses a folder on the phone, and the app saves the file there. Null means that the user went back. */
 export async function saveBackup(text: string, day: Day): Promise<boolean | null> {
@@ -32,11 +31,4 @@ export async function openText(): Promise<string | null | undefined> {
   } catch {
     return null;
   }
-}
-
-/** Null means that the user went back. */
-export async function openBackup(): Promise<ReadBackup | null> {
-  const text = await openText();
-  if (text === undefined) return null;
-  return text === null ? { problem: 'bad' } : readBackup(text);
 }

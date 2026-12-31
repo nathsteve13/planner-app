@@ -105,6 +105,16 @@ export function readPlanFile(text: string, plan: Plan, gym: Gym | null): ReadPla
   return new Reader(plan, gym).read(json);
 }
 
+/** True for a file for "Import a plan", also when it has mistakes. */
+export function isPlanFile(text: string): boolean {
+  try {
+    const json: unknown = JSON.parse(text);
+    return isObject(json) && json.app === undefined && ('projects' in json || 'milestones' in json);
+  } catch {
+    return false;
+  }
+}
+
 type Json = Record<string, unknown>;
 const isObject = (it: unknown): it is Json => typeof it === 'object' && it !== null && !Array.isArray(it);
 

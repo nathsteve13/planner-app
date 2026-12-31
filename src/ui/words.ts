@@ -192,6 +192,8 @@ export const words = {
   importText: 'From a JSON file or pasted text',
   importHelp: 'Choose a file or paste your plan. You can ask an AI to write it like the example. Nothing is saved until you tap Import.',
   chooseFile: 'Choose a file',
+  chooseOther: 'Another file',
+  seeText: 'See the text',
   planText: 'Or paste it here',
   useExample: 'Show the example',
   checkPlan: 'Check it',
