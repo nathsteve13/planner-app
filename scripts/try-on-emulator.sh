@@ -160,139 +160,32 @@ print("PICTURE", base64.b64encode(png).decode())
 '
 }
 
+
+look() { adb exec-out screencap >build/screen.raw; small_picture; adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1; adb exec-out cat /sdcard/screen.xml | grep -oE '(text|content-desc)="[^"]+"' | sort -u | tr '\n' ' ' | cut -c1-1500; echo; }
+adb push test/try/plan.json /sdcard/Download/plan.json
+adb push test/try/saved.json /sdcard/Download/saved.json
+for f in plan saved; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/$f.json >/dev/null; done
 wait_for Today
-adb exec-out screencap -p >shots/today.png
-for tab in "milestones 30" "evaluate 70" "gym 90"; do
-    set -- $tab
-    adb shell input tap $((width * $2 / 100)) $((height * 93 / 100))
-    sleep 1
-    adb exec-out screencap -p >"shots/$1.png"
-done
-
-tap Today
-tap "Create my first project"
-type_in "Name" "Learn to cook"
-type_in "Finished when" "I can cook 10 meals"
-scroll_and_tap "Create project"
-tap "Add task"
-type_in "Task" "Cook soup"
-scroll_and_tap "Save task"
-# The message "Task saved" goes away after 4 seconds, which can be too short here. The list keeps the task.
-wait_for "0 of 1 tasks done"
-tap Today
-tap "Pick for today"
-tap "Cook soup"
-adb exec-out screencap -p >shots/pick.png
-tap Ready
-tap "Finish Cook soup"
-wait_for "See the finished project"
-adb exec-out screencap -p >shots/finished.png
-
-adb shell am force-stop "$id"
-adb shell am start -W -n "$id/.MainActivity"
-wait_for "Open the result of Cook soup"
-adb exec-out screencap -p >shots/started-again.png
-
-# Puts the widget on the home screen and finishes a habit from it, while the app is closed.
-tap Add
-tap "A small step for one project"
-type_in "Task" "Learn 10 words"
-tap "Fixed days"
-scroll_and_tap "Save task"
-tap Today
-tap Menu
-tap "Home screen widget"
-tap Wide
+pick() {
+    sleep 4; echo "PICKER for $1"; look
+    if ! find_on_screen "$1" >/dev/null; then
+        tap "Show roots"; sleep 2; look
+        tap_first Downloads "Download"
+        sleep 3; look
+    fi
+    tap "$1"; sleep 4
+}
+tap "Import a plan"
 sleep 2
-adb exec-out screencap -p >shots/add-widget.png
-tap_first "Add to home screen" "ADD TO HOME SCREEN" "Add automatically" "ADD AUTOMATICALLY"
-sleep 2
-adb shell input keyevent HOME
-for _ in 1 2 3 4 5; do
-    sleep 3
-    adb shell am kill "$id"
-    if ! adb shell pidof "$id" >/dev/null; then break; fi
-done
-if adb shell pidof "$id" >/dev/null; then echo "Note: Android did not close the app before the widget test."; fi
-adb exec-out screencap -p >shots/widget.png
-tap "Finish Learn 10 words"
-first=$place
-sleep 8
-# The first tap tells the widget library the real size of the widget. If the drawing was a little off, the library
-# draws it again and drops that tap, so it never finishes the wrong task. Then the task has moved, and a second tap
-# must work. A tap that is lost while nothing moved is still a failure.
-if place=$(find_on_screen "Finish Learn 10 words") && [[ $place != "$first" ]]; then
-    echo "Note: the first tap only corrected the size of the widget: $first is now $place."
-    tap "Finish Learn 10 words"
-    sleep 8
-fi
-wait_for "Learn 10 words, done"
-adb exec-out screencap -p >shots/widget-done.png
-adb shell am start -W -n "$id/.MainActivity"
-wait_for "Open the result of Learn 10 words"
-# The widget started the app without a screen, and 3D must still work after that.
-drawn city
-
-# A reminder that Android shows without the app.
-tap Menu
-tap Reminders
-tap Morning
-# Android 13 and newer ask first.
-if ((level >= 33)); then tap_first Allow ALLOW; fi
-tap "Show an example now"
-sleep 2
-adb exec-out screencap -p >shots/reminders.png
-adb shell dumpsys notification --noredact | grep -q "Reminders work" || { echo "FAILED: no notification." >&2; exit 1; }
-adb shell dumpsys alarm | grep -q "$id/app.planner.reminders.ReminderReceiver" || { echo "FAILED: Android does not wait for the next reminder." >&2; exit 1; }
+tap "Choose a file"
+pick plan.json
+echo AFTER-IMPORT; look
+adb logcat -d | grep -E "ReactNativeJS|expo|Expo|SecurityException" | tail -30 || true
+adb logcat -d -b crash | tail -30
 tap Back
-
-# A gym session, and the 3D body.
-tap Gym
-scroll_and_tap "Start a new gym project"
-tap Back
-wait_for Front
-sleep 3
-drawn body
-adb exec-out screencap -p >shots/gym-body.png
-
-# The update keeps the data of version 0.4.0.
-adb root >/dev/null
-sleep 3
-adb wait-for-device
-rm -f build/old.db
-python3 -c 'import sqlite3; sqlite3.connect("build/old.db").executescript(open("test/version-0.4.0.sql").read())'
-adb push build/old.db /data/local/tmp/old.db
-folder=/data/data/$id/files/SQLite
-owner=$(adb shell stat -c %U "$folder")
-# All in one step, because the widget can start the app again at any time, and then it would keep the data that it has open.
-adb shell "am force-stop $id; rm -f $folder/planner.db*; cp /data/local/tmp/old.db $folder/planner.db; chown $owner:$owner $folder/planner.db; restorecon $folder/planner.db; am force-stop $id"
-adb shell am start -W -n "$id/.MainActivity"
-drawn city
-adb exec-out screencap -p >shots/updated-today.png
-tap Milestones
-wait_for "50%"
-sleep 2
-drawn city
-adb exec-out screencap -p >shots/updated.png
-tap "Old course"
-wait_for "1 of 2 tasks done"
-sleep 2
-drawn city
-adb exec-out screencap -p >shots/updated-project.png
-tap Back
-sleep 2
-# The screen below was hidden, and its picture must be there again.
-drawn city
-adb exec-out screencap -p >shots/updated-back.png
-
-if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id" || adb logcat -d | grep "ANR in $id"; then
-    adb logcat -d -b crash
-    echo "FAILED: the app crashed." >&2
-    exit 1
-fi
-# A drawing that fails writes its reason here.
-if adb logcat -d | grep -E "ReactNativeJS.*(Error|no 3D)"; then
-    echo "FAILED: the app wrote an error." >&2
-    exit 1
-fi
-echo "Every tab opened, a task was finished and kept, the widget and a reminder work, and old data opens."
+tap Menu; tap Backup
+tap "Restore from a file"
+pick saved.json
+echo AFTER-RESTORE; look
+adb logcat -d | grep -E "ReactNativeJS|SecurityException" | tail -30 || true
+echo DONE

@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "milestones": [
+    { "name": "New language", "start": "2027-05-05", "end": "2027-11-01", "if_missed": "Move the test by 2 months" }
+  ],
+  "projects": [
+    {
+      "name": "French certificate",
+      "milestone": "New language",
+      "share": 100,
+      "start": "2027-05-05",
+      "end": "2027-09-02",
+      "finished_when": "I pass the B1 exam",
+      "tasks": [
+        { "title": "Practice test 1", "due": "2027-05-19", "tier": "must", "contribution": 25, "result": "Score", "standard": 60, "if_reached": 50 },
+        { "title": "Learn 10 words", "repeat": "daily", "contribution": 0 },
+        { "title": "Talk with a friend", "times_a_week": 2 }
+      ]
+    },
+    {
+      "type": "gym",
+      "name": "Gym",
+      "times_a_week": 3,
+      "days": [
+        { "name": "Upper body", "exercises": [{ "name": "Bench press", "sets": 4, "reps": 8 }] },
+        { "name": "Legs", "exercises": [{ "name": "Squat", "sets": 4, "reps": 8 }, { "name": "Plank", "sets": 3, "seconds": 40 }] }
+      ]
+    }
+  ]
+}

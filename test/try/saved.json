@@ -1,0 +1,1 @@
+{"app": "planner", "format": 4, "day": "2026-12-30", "milestones": [], "projects": [{"id": 1, "type": "custom", "name": "Backup course", "colour": 1, "start_day": 20900, "end_day": 40000, "finished_when": "I pass"}], "tasks": [], "notes": [], "categories": ["Mistake"]}
