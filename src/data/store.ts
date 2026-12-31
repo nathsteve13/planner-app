@@ -29,6 +29,8 @@ export interface Data {
   readonly reminders: Reminders;
   /** False until the user said yes or no to a notification. */
   readonly remindersChosen: boolean;
+  /** What went wrong the last time that the app broke. It leaves the phone only when the user saves it as a file. */
+  readonly report: string | null;
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -210,6 +212,11 @@ export class Store {
     this.change(() => this.set(MOOD, `${this.data.day} ${mood}`));
   }
 
+  /** Keeps only the newest report. Null removes it. */
+  keepReport(report: string | null) {
+    this.change(() => (report === null ? this.db.runSync('DELETE FROM settings WHERE name = ?', REPORT) : this.set(REPORT, report)));
+  }
+
   setReminder(name: ReminderName, reminder: Reminder) {
     this.change(() => this.set(REMINDERS_KEY, JSON.stringify({ ...this.data.reminders, [name]: reminder })));
   }
@@ -308,8 +315,9 @@ export class Store {
     });
     const habit = gym?.habit ?? gymChoices(plan).find((it) => looksLikeGym(plan, it));
     const project = habit && plan.project(habit.projectId);
-    if (habit && project) return void this.write('projects', fromProject({ ...project, type: 'gym', details: writeRoutine({ habitId: habit.id, days, own }) }));
-    const created = newProject({ type: 'gym', name: file.name, colour: 2, start: day, end: day + 3650, finishedWhen: '' });
+    const dates = defined({ start: file.start, end: file.end, finishedWhen: file.finishedWhen });
+    if (habit && project) return void this.write('projects', fromProject({ ...project, ...dates, type: 'gym', details: writeRoutine({ habitId: habit.id, days, own }) }));
+    const created = newProject({ type: 'gym', name: file.name, colour: 2, start: day, end: day + 3650, finishedWhen: '', ...dates });
     const id = this.write('projects', fromProject(created));
     const habitId = this.write('tasks', fromTask(newTask({ projectId: id, title: file.name, timesAWeek: file.timesAWeek, contribution: 0 })));
     this.write('projects', fromProject({ ...created, id, details: writeRoutine({ habitId, days, own }) }));
@@ -392,6 +400,7 @@ export class Store {
       gym,
       mood: MOODS.find((it) => this.setting(MOOD) === `${planningDay(this.now())} ${it}`) ?? 1,
       reminders: readReminders(this.setting(REMINDERS_KEY)),
+      report: this.setting(REPORT),
       remindersChosen: this.setting(REMINDERS_KEY) !== null,
       notes: notes.map(toNote),
       categories: categories === null ? CATEGORIES : (JSON.parse(categories) as string[]),
@@ -434,6 +443,7 @@ const defined = <T extends object>(it: T) => Object.fromEntries(Object.entries(i
 
 const LAST_BACKUP = 'last_backup';
 const SESSION = 'gym_session';
+const REPORT = 'report';
 const MOOD = 'mood';
 const REMINDERS_KEY = 'reminders';
 const CATEGORIES_KEY = 'categories';

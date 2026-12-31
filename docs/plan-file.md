@@ -45,6 +45,7 @@
 | `due` | The last day for a task. Without it, the end of the project counts. |
 | `tier` | `"must"`, `"should"` or `"could"`. Without it, `"should"`. |
 | `contribution` | What a task adds to its project, in %. Without it, tasks divide the rest equally. |
+| gym | It goes on for years. Dates and `finished_when` are possible, but not needed. |
 | `result`, `standard`, `if_reached` | A number that you enter when you finish, the number you want to reach, and the % that it then adds. |
 | `about` | What to read or do. A link is `https://…` or `[name](https://…)`, and opens in the browser. |
 | `done_when` | A list of boxes that the user ticks inside the task. |

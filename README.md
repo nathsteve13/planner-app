@@ -2,7 +2,7 @@
 
 A free planner for Android, and later for iPhone, that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
 
-**Status:** every planned part is there, and the owner is testing it. You can:
+**Status:** version 1.0.0 has every planned part. You can:
 
 - plan milestones, projects, tasks and habits, and see them on a time line and as a city in 3D
 - pick the tasks for tomorrow, choose the mood of the day, and finish tasks with a result
@@ -25,7 +25,7 @@ npm run check
 npm run android
 ```
 
-The last command makes "Planner Test", which installs beside the real app. It is in `android/app/build/outputs/apk/release`, with one file for each kind of processor. `app-armeabi-v7a-release.apk` works on most phones, and `app-arm64-v8a-release.apk` on new phones that run only 64-bit apps. An iPhone app needs a Mac with Xcode, and nobody has tried it yet.
+The last command makes the app with the public test key. `PLANNER=real` makes one with its own ID, which you sign with your own key. It is in `android/app/build/outputs/apk/release`, with one file for each kind of processor. `app-armeabi-v7a-release.apk` works on most phones, and `app-arm64-v8a-release.apk` on new phones that run only 64-bit apps. An iPhone app needs a Mac with Xcode, and nobody has tried it yet.
 
 ## Folders
 

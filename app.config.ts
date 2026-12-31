@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 import type { Widget, WithAndroidWidgetsParams } from 'react-native-android-widget';
 import { version } from './package.json';
 
-// "Planner Test" installs beside the real app, so a test never touches the real data.
+// Until the owner has a signing key, version 1 keeps the ID and the public key of the test app, so it updates the test app and keeps its data.
 const isTest = process.env.PLANNER !== 'real';
 
 const HOUR = 3_600_000;
@@ -25,7 +25,7 @@ function widget(name: string, label: string, [columns, rows]: [number, number], 
 }
 
 const config: ExpoConfig = {
-  name: isTest ? 'Planner Test' : 'Planner',
+  name: 'Planner',
   slug: 'planner',
   scheme: 'planner',
   version,
@@ -39,7 +39,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: isTest ? 'app.planner.trial' : 'app.planner',
-    versionCode: 8,
+    versionCode: 9,
     adaptiveIcon: {
       foregroundImage: './assets/icon-front.png',
       monochromeImage: './assets/icon-one-colour.png',

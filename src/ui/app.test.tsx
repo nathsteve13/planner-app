@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState, type AppStateStatus, BackHandler, Linking, PermissionsAndroid } from 'react-native';
+import { AppState, type AppStateStatus, BackHandler, Linking, PermissionsAndroid, Text } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveGym, saveGymHistory, saveHabit, saveGuide, saveLanguageCourse, TODAY } from '../../test/example';
@@ -12,6 +12,7 @@ import { Store } from '../data/store';
 import { readGuide } from '../core/guide';
 import { showNow } from '../../modules/reminders';
 import { App } from './app';
+import { CrashGuard } from './crash';
 
 /** One test for each thing that the user can do. Each one runs the whole app with a real, empty database. */
 jest.mock('../data/files');
@@ -1071,4 +1072,23 @@ describe('backup', () => {
     see('This file is not a backup of this app, or it is damaged. Nothing changed.');
     expect(tasks()).toHaveLength(4);
   });
+});
+
+test('a broken screen keeps the data and a report', async () => {
+  let broken = true;
+  const Bad = () => {
+    if (broken) throw new Error('Broken screen');
+    return <Text>It works</Text>;
+  };
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  await render(
+    <CrashGuard store={store}>
+      <Bad />
+    </CrashGuard>,
+  );
+  see('Something went wrong');
+  expect(store.data.report).toContain('Broken screen');
+  broken = false;
+  await tap('Open the app again');
+  see('It works');
 });

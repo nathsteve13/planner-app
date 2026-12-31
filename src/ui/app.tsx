@@ -7,6 +7,7 @@ import { shortWorkout } from '../core/mood';
 import { isDone } from '../core/plan';
 import type { Store } from '../data/store';
 import { BackupScreen } from './backup-screen';
+import { CrashGuard } from './crash';
 import { DataContext, type Desk, DeskContext } from './desk';
 import { MilestoneForm, ProjectForm, TaskForm } from './forms';
 import { ExercisesScreen, OwnExerciseForm, RoutineScreen } from './gym/choose-screens';
@@ -32,7 +33,9 @@ export function App({ store }: { store: Store }) {
   return (
     <SafeAreaProvider>
       <ThemeContext value={colours}>
-        <Planner store={store} />
+        <CrashGuard store={store}>
+          <Planner store={store} />
+        </CrashGuard>
       </ThemeContext>
     </SafeAreaProvider>
   );

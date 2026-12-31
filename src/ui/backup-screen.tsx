@@ -3,6 +3,7 @@ import { FULL, plainNumber } from '../core/percent';
 import { isPlanFile } from '../core/plan-file';
 import { readBackup } from '../data/backup';
 import { openText, saveBackup } from '../data/files';
+import { saveReport } from './crash';
 import { type Desk, useData, useDesk } from './desk';
 import { Page } from './forms';
 import { Button, Dim, ProgressBar, ValueRow, Words } from './parts';
@@ -11,7 +12,7 @@ import { nearDate, words } from './words';
 const LIMIT_MB = 5;
 
 export function BackupScreen() {
-  const { day, lastBackup } = useData();
+  const { day, lastBackup, report } = useData();
   const desk = useDesk();
   const used = desk.store.bytes() / 1_000_000;
   const restore = async () => {
@@ -39,6 +40,23 @@ export function BackupScreen() {
       <Dim kind="small" style={styles.help}>
         {words.backupHelp}
       </Dim>
+      {report !== null && (
+        <>
+          <Dim kind="small" style={styles.help}>
+            {words.reportHelp}
+          </Dim>
+          <Button
+            text={words.saveReport}
+            kind="second"
+            style={styles.restore}
+            onPress={async () => {
+              const worked = await saveReport(report);
+              if (worked) desk.store.keepReport(null);
+              if (worked !== null) desk.say(worked ? words.exported : words.exportFailed);
+            }}
+          />
+        </>
+      )}
     </Page>
   );
 }

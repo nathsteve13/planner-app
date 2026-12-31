@@ -22,7 +22,8 @@ export function PickScreen({ first }: { first: Day }) {
   // When the app stays open overnight, "tomorrow" has become today.
   const target = Math.max(chosen, today);
   const all = plan.toPick(target);
-  const projects = plan.projects.filter((project) => all.some((it) => it.projectId === project.id));
+  // A big plan has many projects, so those that start later wait behind the button below, like their tasks.
+  const projects = plan.projects.filter((project) => all.some((it) => it.projectId === project.id && (withLater || !plan.isForLater(it, target))));
   const filter = projects.some((it) => it.id === projectId) ? projectId : 0;
   const later = filter === 0 ? all.filter((it) => plan.isForLater(it, target)).length : 0;
   const shown = all.filter((it) => (filter === 0 ? withLater || !plan.isForLater(it, target) : it.projectId === filter));

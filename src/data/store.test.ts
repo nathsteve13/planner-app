@@ -193,3 +193,10 @@ test('a second import keeps the ticks of a task', () => {
   bring(['B', 'C']);
   expect(guide()).toEqual({ about: 'Read it', steps: [{ text: 'B', done: true }, { text: 'C', done: false }] });
 });
+
+test('a gym in a file can have dates', () => {
+  const store = new Store(testDatabase(), () => now);
+  const gym = { type: 'gym', name: 'Gym', start: '2027-05-05', end: '2027-12-31', finished_when: 'I went', days: [{ exercises: [{ name: 'Squat', sets: 3, reps: 8 }] }] };
+  store.importPlan(readPlanFile(JSON.stringify({ format: 1, projects: [gym] }), store.data.plan, null).file!);
+  expect(store.data.plan.projects).toMatchObject([{ type: 'gym', start: today, end: dayOf(2027, 12, 31), finishedWhen: 'I went' }]);
+});
