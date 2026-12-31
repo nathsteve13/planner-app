@@ -11,7 +11,7 @@ import { CountingText, Item, Press } from './motion';
 import type { Navigator } from './navigation';
 import { Button, Card, Dim, IconButton, ProgressBar, Words } from './parts';
 import { ProjectRow } from './project-screens';
-import { EDGE, projectColour, type, useColours } from './theme';
+import { EDGE, type, useColours } from './theme';
 import { Empty, Sky } from './today-screen';
 import { shortDate, words } from './words';
 
@@ -21,7 +21,7 @@ const projectBar = (plan: Plan, day: Day, { go }: Navigator, it: Project, marks 
   start: it.start,
   end: it.end,
   progress: plan.progress(it.id),
-  colour: projectColour(it.colour),
+  isMilestone: false,
   late: isLate(it, day),
   due: marks && isOpen(it) ? plan.tasks(it.id).flatMap((task) => (isDone(task) || task.due === null ? [] : [task.due])) : [],
   onPress: () => go({ screen: 'project', id: it.id }),
@@ -44,7 +44,7 @@ export function MilestonesScreen() {
         start: it.start,
         end: it.end,
         progress: plan.milestoneProgress(it.id),
-        colour: null,
+        isMilestone: true,
         onPress: () => navigator.go({ screen: 'milestone', id: it.id }),
       },
       ...plan.projectsIn(it.id).map((project) => projectBar(plan, day, navigator, project)),

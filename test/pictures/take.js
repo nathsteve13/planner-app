@@ -65,6 +65,7 @@ async function main() {
 
   /** Each way starts with a new database, and its pages can run at the same time only with their own server. */
   async function way(name, { empty = false, ...options }, steps) {
+    if (!name.startsWith(process.env.ONLY ?? '')) return;
     db = new DatabaseSync(':memory:');
     const context = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, reducedMotion: 'reduce', ...options });
     const page = await context.newPage();

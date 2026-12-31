@@ -1,30 +1,31 @@
 import { createContext, use } from 'react';
 import type { TextStyle } from 'react-native';
 
+/** Black and white, like paper. Only the 3D pictures and the rewards have colour. */
 const light = {
   isDark: false,
-  ink: '#16213D',
+  ink: '#1F1F1E',
   back: '#FFFFFF',
-  primary: '#2546CF',
+  primary: '#1F1F1E',
   onPrimary: '#FFFFFF',
   error: '#B3261E',
-  dim: '#55607D',
-  line: '#D9DFEC',
-  soft: '#F0F3FA',
-  tint: '#E4E9FF',
-  onTint: '#1D37A6',
-  good: '#1D7A50',
-  warm: '#FFF0C9',
-  track: '#DFE5F1',
-  fieldBorder: '#8791AB',
+  dim: '#6B6A66',
+  line: '#E6E5E2',
+  soft: '#F7F6F4',
+  tint: '#ECEBE8',
+  onTint: '#1F1F1E',
+  good: '#1F1F1E',
+  warm: '#F1F0ED',
+  track: '#E6E5E2',
+  fieldBorder: '#8F8E89',
   /** One sky for each mood. */
   skies: ['linear-gradient(180deg, #39478A 0%, #E6A6A4 100%)', 'linear-gradient(180deg, #62B8EA 0%, #D3EDF8 100%)', 'linear-gradient(180deg, #FFB52B 0%, #FF9166 100%)'],
-  onSkies: ['#FFFFFF', '#10203F', '#2A1408'],
+  onSkies: ['#FFFFFF', '#1F1F1E', '#2A1408'],
   pill: '#FFFFFFD1',
-  onPill: '#16213D',
-  figure: '#2A3553',
-  moving: '#E2502F',
-  machine: '#97A1BB',
+  onPill: '#1F1F1E',
+  figure: '#B4B2AC',
+  moving: '#1F1F1E',
+  machine: '#D3D1CB',
   muscle: ['#CBD8F7', '#1734B0'],
   bodyRest: '#ECEEF5',
   bodyShade: [0.52, 0.54, 0.7],
@@ -35,27 +36,27 @@ export type Colours = typeof light;
 
 const dark: Colours = {
   isDark: true,
-  ink: '#EEF1FB',
-  back: '#141B33',
-  primary: '#9DB1FF',
-  onPrimary: '#10183A',
+  ink: '#EDEDEC',
+  back: '#191919',
+  primary: '#EDEDEC',
+  onPrimary: '#191919',
   error: '#FFB4AB',
-  dim: '#A9B3D2',
-  line: '#2D3759',
-  soft: '#1D2644',
-  tint: '#27336A',
-  onTint: '#DFE5FF',
-  good: '#6FD3A3',
-  warm: '#46391A',
-  track: '#303B61',
-  fieldBorder: '#6D79A4',
+  dim: '#A5A4A0',
+  line: '#333332',
+  soft: '#232322',
+  tint: '#343433',
+  onTint: '#EDEDEC',
+  good: '#EDEDEC',
+  warm: '#2D2D2C',
+  track: '#3A3A39',
+  fieldBorder: '#7F7E7A',
   skies: ['linear-gradient(180deg, #141A40 0%, #4C3A68 100%)', 'linear-gradient(180deg, #0F1A44 0%, #2C4384 100%)', 'linear-gradient(180deg, #2A1B4A 0%, #8A4A55 100%)'],
   onSkies: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
-  pill: '#0A0F2899',
+  pill: '#191919B3',
   onPill: '#FFFFFF',
-  figure: '#C9D2EE',
-  moving: '#FF8A66',
-  machine: '#5E6A92',
+  figure: '#74736F',
+  moving: '#FFFFFF',
+  machine: '#4A4A48',
   muscle: ['#33406B', '#A9BAFF'],
   bodyRest: '#4B5678',
   bodyShade: [0.34, 0.36, 0.55],
@@ -73,13 +74,13 @@ export const projectColour = (number: number) => PROJECT_COLOURS[number % PROJEC
 /** The colour of a new level, in light and in dark. */
 export const GOLD = '#FFB52B';
 export const ON_GOLD = '#2A1B00';
-export const SHADE = 'rgba(9, 14, 34, 0.55)';
+export const SHADE = 'rgba(0, 0, 0, 0.5)';
 
 /** The space between the content and the side of the screen. */
 export const EDGE = 18;
 
 const title = (fontSize: number, lineHeight: number): TextStyle => ({
-  fontFamily: 'Unbounded-SemiBold',
+  fontFamily: 'Figtree-Bold',
   fontSize,
   lineHeight,
   letterSpacing: -0.02 * fontSize,
@@ -91,11 +92,11 @@ const body = (weight: 'Regular' | 'SemiBold' | 'Bold', fontSize: number, lineHei
 });
 
 export const type = {
-  huge: title(36, 42),
-  h1: title(24, 28),
-  h2: title(20, 25),
-  h3: title(17, 22),
-  number: title(15, 21),
+  huge: title(40, 46),
+  h1: title(28, 34),
+  h2: title(22, 28),
+  h3: title(19, 24),
+  number: title(17, 22),
   body: body('Regular', 16, 23),
   strong: body('SemiBold', 16, 23),
   button: body('Bold', 16, 21),

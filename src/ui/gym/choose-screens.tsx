@@ -20,7 +20,7 @@ const allIds = (gym: Gym) => [...Object.keys(EXERCISES), ...Object.keys(gym.rout
 export function ExercisesScreen({ target }: { target?: PickTarget }) {
   const { gym, session } = useData();
   const { store, navigator } = useDesk();
-  const { primary, line } = useColours();
+  const { line } = useColours();
   const { top, bottom } = useSafeAreaInsets();
   const [text, setText_] = useState('');
   const [muscle, setMuscle] = useState<Muscle | null>(null);
@@ -81,7 +81,7 @@ export function ExercisesScreen({ target }: { target?: PickTarget }) {
               subtitle={subtitle}
               role="checkbox"
               aria-checked={on}
-              end={<CheckBox done={on} colour={primary} />}
+              end={<CheckBox done={on} />}
               onPress={() => setChosen(on ? chosen.filter((it) => it !== id) : [...chosen, id])}
             />
           );

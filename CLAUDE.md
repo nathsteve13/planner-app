@@ -3,7 +3,7 @@
 An offline planner that works like a game. React Native with Expo and TypeScript, for Android 10 and newer. The same code will become the iPhone app later.
 
 - Product rules: `docs/rules.md`. Follow them exactly.
-- Design: `design/planner-design.html` is the agreed design. Colours and sizes are in `design/source/style.css`. Use the `match-the-design` skill for every new screen.
+- Design: `design/planner-design.html` is the agreed design for the layout and the movement. The colours and letters are newer: black and white, in `src/ui/theme.ts`. Only the 3D pictures, the rewards and the widget have colour. Use the `match-the-design` skill for every new screen.
 - Animations: every user action has one. `docs/animations.md` lists them, with the rules.
 
 ## Commands

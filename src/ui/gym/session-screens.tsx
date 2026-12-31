@@ -75,7 +75,7 @@ const STEP = 2.5;
 export function SetsScreen({ id }: { id: string }) {
   const { gym, session, day } = useData();
   const { store, navigator, say } = useDesk();
-  const { line, primary } = useColours();
+  const { line } = useColours();
   const open = session?.exercises.find((it) => it.id === id);
   if (!gym || !session || !open) return null;
   const { sets } = open;
@@ -127,7 +127,7 @@ export function SetsScreen({ id }: { id: string }) {
             <Stepper label={words.repsOf(unitName, index + 1)} value={it.reps} step={exercise.unit === 'sec' ? 5 : 1} min={1} max={MAX_REPS} onChange={(reps) => set(index, { reps })} />
           </View>
           <Press role="checkbox" aria-checked={it.done} aria-label={words.setDone(index + 1)} onPress={() => set(index, { done: !it.done })} style={styles.tick}>
-            <CheckBox done={it.done} colour={primary} />
+            <CheckBox done={it.done} />
           </Press>
         </Item>
       ))}

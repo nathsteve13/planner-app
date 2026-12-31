@@ -80,12 +80,12 @@ export function IconButton({ icon, label, onSky = false, onPress }: { icon: Icon
  * A progress bar that fills up to [value]. [before] stays visible as a darker part, so the user sees what the last
  * task added.
  */
-export function ProgressBar({ value, colour, before, wait = 160 }: { value: Percent; colour?: string; before?: Percent; wait?: number }) {
+export function ProgressBar({ value, before, wait = 160 }: { value: Percent; before?: Percent; wait?: number }) {
   const c = useColours();
   const filled = useSharedValue((before ?? 0) / FULL);
   useEffect(() => filled.set(withDelay(wait, withTiming(Math.min(1, value / FULL), smooth(750)))), [filled, value, wait]);
   const bar = useAnimatedStyle(() => ({ width: `${filled.value * 100}%` }));
-  const backgroundColor = colour ?? c.primary;
+  const backgroundColor = c.primary;
   return (
     <View style={[styles.track, { backgroundColor: c.track }]} accessible aria-label={words.percent(percentText(value))}>
       <Animated.View style={[styles.fill, { backgroundColor, opacity: before === undefined ? 1 : 0.72 }, bar]} />
@@ -280,7 +280,8 @@ export const ColourDot = ({ colour }: { colour: string }) => <View style={[style
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** The square that the user checks. The check mark draws itself, the box jumps, and small blocks fly away. */
-export function CheckBox({ done, colour }: { done: boolean; colour: string }) {
+export function CheckBox({ done }: { done: boolean }) {
+  const { ink, back } = useColours();
   const line = useSharedValue(done ? 1 : 0);
   const size = useSharedValue(1);
   const sparks = useSharedValue(0);
@@ -300,13 +301,13 @@ export function CheckBox({ done, colour }: { done: boolean; colour: string }) {
   const drawn = useAnimatedProps(() => ({ strokeDashoffset: CHECK_LENGTH * (1 - line.value) }));
   return (
     <View style={styles.checkPlace}>
-      <Sparks time={sparks} colour={colour} />
-      <Animated.View style={[styles.check, { borderColor: colour, backgroundColor: done ? colour : 'transparent' }, jump]}>
+      <Sparks time={sparks} colour={ink} />
+      <Animated.View style={[styles.check, { borderColor: ink, backgroundColor: done ? ink : 'transparent' }, jump]}>
         <Svg width={22} height={22} viewBox="0 0 24 24">
           <AnimatedPath
             d={CHECK_PATH}
             fill="none"
-            stroke="#FFFFFF"
+            stroke={back}
             strokeWidth={3.4}
             strokeLinecap="round"
             strokeLinejoin="round"

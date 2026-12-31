@@ -51,7 +51,7 @@ internal object Reminders {
     val text = reminder.getString("text")
     val notification = Notification.Builder(context, CHANNEL)
       .setSmallIcon(R.drawable.planner_reminder)
-      .setColor(0xFF2546CF.toInt())
+      .setColor(0xFF1F1F1E.toInt())
       .setContentTitle(reminder.getString("title"))
       .setContentText(text)
       .setStyle(Notification.BigTextStyle().bigText(text))
