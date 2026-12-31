@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming,
 } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import {
 import { version as VERSION } from '../../package.json';
 import type { Backup } from '../data/backup';
 import type { Data } from '../data/store';
+import { addWidget } from '../widget/home-screen';
 import { exportAll } from './backup-screen';
 import { DataContext, useData, useDesk } from './desk';
 import { Confetti, CountingText, smooth } from './motion';
@@ -22,7 +23,7 @@ import { fullDate, nearDate, repeatText, words } from './words';
 
 /** What can slide up over a screen. */
 export type Sheet =
-  | { kind: 'add' | 'menu' | 'level' }
+  | { kind: 'add' | 'menu' | 'level' | 'widget' }
   | { kind: 'restore'; backup: Backup }
   | { kind: 'task' | 'result'; taskId: number }
   | { kind: 'done'; rowId: number; before: Percent; newLevel: number | null }
@@ -114,6 +115,8 @@ function contentOf(sheet: Sheet): ReactNode {
       return <AddSheet />;
     case 'menu':
       return <MenuSheet />;
+    case 'widget':
+      return <WidgetSheet />;
     case 'level':
       return <LevelSheet />;
     case 'restore':
@@ -164,7 +167,7 @@ function AddSheet() {
 }
 
 function MenuSheet() {
-  const { navigator, close } = useDesk();
+  const { navigator, close, open } = useDesk();
   return (
     <>
       <Words kind="h1" style={styles.title}>
@@ -178,8 +181,31 @@ function MenuSheet() {
           navigator.go({ screen: 'backup' });
         }}
       />
+      {Platform.OS === 'android' && (
+        <ListRow title={words.widget} subtitle={words.widgetText} onPress={() => open({ kind: 'widget' })} />
+      )}
       <Dim kind="small" style={styles.gap}>
         {words.version(VERSION)}
+      </Dim>
+    </>
+  );
+}
+
+function WidgetSheet() {
+  const { close, say } = useDesk();
+  const add = async (name: 'PlannerWide' | 'PlannerTall') => {
+    close();
+    if (!(await addWidget(name))) say(words.widgetByHand);
+  };
+  return (
+    <>
+      <Words kind="h1" style={styles.title}>
+        {words.widget}
+      </Words>
+      <ListRow title={words.widgetWide} subtitle={words.widgetWideText} onPress={() => add('PlannerWide')} />
+      <ListRow title={words.widgetTall} subtitle={words.widgetTallText} onPress={() => add('PlannerTall')} />
+      <Dim kind="small" style={styles.gap}>
+        {words.widgetHelp}
       </Dim>
     </>
   );

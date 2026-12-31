@@ -21,6 +21,7 @@ An offline planner that works like a game. React Native with Expo and TypeScript
 - All text for the user is in `src/ui/words.ts`, in simple English.
 - Use what works on Android and on iPhone. If only one of them can do something, say so in the pull request.
 - Add a library only if React Native, Expo or what is already here cannot do the job. Say what it costs in KB.
+- The widget (`src/widget`) is a picture that Android draws from our code, so it has no hooks and no animations. It works when the app is closed.
 - Never change `android/` or `ios/` by hand. Expo makes them from `app.config.ts` and `plugins/`.
 - Write a test for each user action, not for each function.
 

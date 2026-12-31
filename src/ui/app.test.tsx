@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState, type AppStateStatus, BackHandler } from 'react-native';
+import { AppState, type AppStateStatus, BackHandler, Linking } from 'react-native';
+import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
 import { EVENING, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
 import { readBackup } from '../data/backup';
@@ -9,6 +10,7 @@ import { App } from './app';
 
 /** One test for each thing that the user can do. Each one runs the whole app with a real, empty database. */
 jest.mock('../data/files');
+jest.mock('react-native-android-widget', () => ({ ...jest.requireActual('react-native-android-widget'), requestPinWidget: jest.fn() }));
 
 let now: Date;
 let store: Store;
@@ -277,6 +279,31 @@ describe('finishing', () => {
     await tap('Back to today');
     see('Priorities');
   });
+});
+
+test('a link from the widget asks for the result of a task', async () => {
+  saveLanguageCourse(store);
+  jest.spyOn(Linking, 'getInitialURL').mockResolvedValueOnce('planner://result/1');
+  await show();
+  expect(screen.getByLabelText('Your score')).toBeOnTheScreen();
+});
+
+test('add the widget from the menu', async () => {
+  const pin = jest.mocked(requestPinWidget).mockResolvedValueOnce(true);
+  await show();
+  await tapIcon('Menu');
+  await tap('Home screen widget');
+  await tap('Tall');
+  expect(pin).toHaveBeenCalledWith({ widgetName: 'PlannerTall' });
+});
+
+test('a home screen that cannot add it says how to do it by hand', async () => {
+  jest.mocked(requestPinWidget).mockResolvedValueOnce(false);
+  await show();
+  await tapIcon('Menu');
+  await tap('Home screen widget');
+  await tap('Wide');
+  see('Hold an empty place on your home screen, then choose Widgets and Planner.');
 });
 
 describe('backup', () => {

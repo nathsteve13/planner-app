@@ -34,6 +34,17 @@ export const words = {
   notFinished: 'Not finished',
   plannedFor: (project: string, date: string) => `${project}, planned for ${date}`,
   finishNamed: (task: string) => `Finish ${task}`,
+  widget: 'Home screen widget',
+  widgetText: "See and finish today's tasks without opening the app",
+  widgetWide: 'Wide',
+  widgetWideText: '4 places wide and 2 high',
+  widgetTall: 'Tall',
+  widgetTallText: '2 places wide and 4 high',
+  widgetHelp: 'You can move it or change its size later: hold it on your home screen.',
+  widgetByHand: 'Hold an empty place on your home screen, then choose Widgets and Planner.',
+  widgetDone: (task: string) => `${task}, done`,
+  widgetLabel: (done: number, all: number) => `Planner: ${done} of ${all} tasks done today`,
+  widgetEmpty: 'Nothing is planned for today. Tap to add a task.',
   openResultOf: (task: string) => `Open the result of ${task}`,
   done: 'Done',
   withStandard: (project: string, standard: string) => `${project}, standard ${standard}`,
@@ -215,6 +226,9 @@ export const monthName = (month: number, year: number) => `${MONTHS[month - 1]} 
 
 /** Such as "Wednesday, 5 May" on two lines. */
 export const longDate = (day: Day) => `${WEEKDAYS[weekday(day)]},\n${parts(day).date} ${MONTHS[parts(day).month - 1]}`;
+
+/** Such as "Wed 5 May". */
+export const shortDay = (day: Day) => `${weekdayName(weekday(day))} ${fullDate(day).slice(0, -5)}`;
 
 export function fullDate(day: Day) {
   const { year, month, date } = parts(day);

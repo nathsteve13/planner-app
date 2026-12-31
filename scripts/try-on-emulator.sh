@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts a simulated phone, installs one APK, taps every tab, finishes a first task and starts the app again.
+# Starts a simulated phone, installs one APK, taps every tab, finishes a first task, starts the app again
+# and finishes a habit from the widget.
 # It fails if the app crashes or forgets something.
 # Usage: scripts/try-on-emulator.sh path/to/app.apk application.id android-level
 set -euo pipefail
@@ -36,6 +37,7 @@ adb install "$apk"
 adb logcat -c
 adb shell am start -W -n "$id/.MainActivity"
 read -r width height < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr 'x' ' ')
+
 # Prints the middle of the last thing on the screen with this text or label. With "field", only a text field counts.
 find_on_screen() {
     adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || return 1
@@ -69,8 +71,23 @@ wait_for() {
 
 tap() {
     wait_for "$@"
+    echo "Tap \"$1\" at $place"
     adb shell input tap $place
     sleep 1
+}
+
+# Taps the first of these texts that is there. Android versions use different words.
+tap_first() {
+    for _ in 1 2 3 4 5; do
+        for name in "$@"; do
+            if place=$(find_on_screen "$name"); then
+                adb shell input tap $place
+                return
+            fi
+        done
+        sleep 1
+    done
+    wait_for "$1"
 }
 
 type_in() {
@@ -85,10 +102,11 @@ type_in() {
     fi
 }
 
-# Moves a long form up until this button is on the screen, then taps it.
+# Moves a long form up until this button is on the screen, then taps it. On newer Android versions the form
+# also goes on behind the Home button, so the button must be above that.
 scroll_and_tap() {
     for _ in 1 2 3 4 5; do
-        if find_on_screen "$1" >/dev/null; then break; fi
+        if place=$(find_on_screen "$1") && ((${place#* } < height * 90 / 100)); then break; fi
         adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 35 / 100)) 400
         sleep 1
     done
@@ -112,7 +130,8 @@ scroll_and_tap "Create project"
 tap "Add task"
 type_in "Task" "Cook soup"
 scroll_and_tap "Save task"
-wait_for "Task saved"
+# The message "Task saved" goes away after 4 seconds, which can be too short here. The list keeps the task.
+wait_for "0 of 1 tasks done"
 tap Today
 tap "Finish Cook soup"
 wait_for "See the finished project"
@@ -123,9 +142,38 @@ adb shell am start -W -n "$id/.MainActivity"
 wait_for "Open the result of Cook soup"
 adb exec-out screencap -p >shots/started-again.png
 
+# Puts the widget on the home screen and finishes a habit from it, while the app is closed.
+tap Add
+tap "A small step for one project"
+type_in "Task" "Learn 10 words"
+tap Repeat
+scroll_and_tap "Save task"
+tap Today
+tap Menu
+tap "Home screen widget"
+tap Wide
+sleep 2
+adb exec-out screencap -p >shots/add-widget.png
+tap_first "Add to home screen" "ADD TO HOME SCREEN" "Add automatically" "ADD AUTOMATICALLY"
+sleep 2
+adb shell input keyevent HOME
+for _ in 1 2 3 4 5; do
+    sleep 3
+    adb shell am kill "$id"
+    if ! adb shell pidof "$id" >/dev/null; then break; fi
+done
+if adb shell pidof "$id" >/dev/null; then echo "Note: Android did not close the app before the widget test."; fi
+adb exec-out screencap -p >shots/widget.png
+tap "Finish Learn 10 words"
+sleep 8
+wait_for "Learn 10 words, done"
+adb exec-out screencap -p >shots/widget-done.png
+adb shell am start -W -n "$id/.MainActivity"
+wait_for "Open the result of Learn 10 words"
+
 if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id" || adb logcat -d | grep "ANR in $id"; then
     adb logcat -d -b crash
     echo "FAILED: the app crashed." >&2
     exit 1
 fi
-echo "Every tab opened, a task was finished, and it was still there after a new start."
+echo "Every tab opened, a task was finished and kept, and the widget finished a habit."
