@@ -61,11 +61,13 @@ interface StepperProps {
   text?: string;
   /** Numbers stay a multiple of this. */
   round?: number;
+  /** Reads what the user types, when it is not a plain number. */
+  read?: (text: string) => number | null;
   onChange: (value: number) => void;
 }
 
 /** A number with − and +. A tap on the number itself opens the keyboard. */
-export function Stepper({ label, value, step, min, max, text, round = 1, onChange }: StepperProps) {
+export function Stepper({ label, value, step, min, max, text, round = 1, read = parseNumber, onChange }: StepperProps) {
   const c = useColours();
   const [typed, setTyped] = useState<string | null>(null);
   const set = (next: number) => {
@@ -73,7 +75,7 @@ export function Stepper({ label, value, step, min, max, text, round = 1, onChang
     if (fits !== value) onChange(fits);
   };
   const stop = () => {
-    const number = parseNumber(typed ?? '');
+    const number = read(typed ?? '');
     if (number !== null) set(number);
     setTyped(null);
   };
@@ -91,7 +93,7 @@ export function Stepper({ label, value, step, min, max, text, round = 1, onChang
         onChangeText={setTyped}
         onEndEditing={stop}
         onBlur={stop}
-        placeholder={plain(value)}
+        placeholder={text ?? plain(value)}
         placeholderTextColor={c.dim}
         inputMode="decimal"
         returnKeyType="done"

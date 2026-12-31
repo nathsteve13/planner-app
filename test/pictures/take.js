@@ -130,6 +130,12 @@ async function main() {
       await picture('today-done');
       await icon('Menu');
       await picture('menu');
+      await tap('Reminders');
+      await icon('Morning');
+      await icon('Evening');
+      await picture('reminders');
+      await icon('Back');
+      await icon('Menu');
       await tap('Backup and storage');
       await picture('backup');
       await icon('Back');

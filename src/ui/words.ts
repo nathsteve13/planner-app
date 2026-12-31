@@ -1,5 +1,6 @@
 import { type Day, parts, WEEK, type Weekday, weekday } from '../core/day';
 import type { Problem } from '../core/drafts';
+import type { Reason } from '../core/reminders';
 import type { FileMistake, FileProblem, Where } from '../core/plan-file';
 import type { Muscle } from '../core/exercises';
 import type { Plan, Task } from '../core/plan';
@@ -458,6 +459,22 @@ export const words = {
   xp: (xp: number) => `${xp} XP`,
   levelHelp: 'One empty day is safe. Two in a row end the streak. XP and levels never go down.',
 
+  reminders: 'Reminders',
+  remindersText: 'At most 3 a day, without internet',
+  remindersIntro: 'Your phone shows them by itself. The app needs no internet for this.',
+  reminderNames: {
+    morning: ['Morning', 'What is picked for today'],
+    evening: ['Evening', 'Pick for tomorrow, and what is still open'],
+    support: ['Support', 'Late projects on Monday, a backup on Saturday, the review on Sunday'],
+  },
+  timeOf: (name: string) => `Time of ${name}`,
+  showExample: 'Show an example now',
+  reminderExample: 'Reminders work',
+  reminderExampleText: 'This is how a reminder looks.',
+  remindersHelp: 'A reminder can come some minutes late, because Android saves battery. When there is nothing to say, it does not come.',
+  reminderBlocked: 'Android does not allow notifications for this app.',
+  openSettings: 'Open settings',
+
   backup: 'Backup and storage',
   backupText: 'Export and restore',
   dataUsed: 'used by your data. The limit is 5 MB.',
@@ -599,3 +616,24 @@ export const inLine = (day: Day, today: Day) => (Math.abs(day - today) <= 1 ? ne
 
 /** Such as "1 of 3 this week". */
 export const weekText = (plan: Plan, { id, timesAWeek }: Task, day: Day) => words.thisWeek(plan.doneThisWeek(id, day), timesAWeek ?? 0);
+
+/** Title and text of a reminder. */
+export function reminderText(reason: Reason): [string, string] {
+  const count = (it: number) => (it === 1 ? '1 task' : `${it} tasks`);
+  switch (reason.about) {
+    case 'tasks':
+      return [`${count(reason.tasks.length)} for today`, reason.tasks.join(', ')];
+    case 'pickToday':
+      return ['Nothing is picked for today', 'Choose one small thing. It takes a minute.'];
+    case 'pickTomorrow':
+      return ['Pick for tomorrow', reason.left > 0 ? `It takes 2 minutes. ${count(reason.left)} still open today.` : 'It takes 2 minutes.'];
+    case 'left':
+      return [`${count(reason.left)} still open today`, 'Finish one, or let it wait. Both are fine.'];
+    case 'late':
+      return ['A project is past its end date', `${reason.projects.join(', ')}. Give it more time, or close it.`];
+    case 'review':
+      return ['Weekly review', 'Look back at your week in 5 minutes.'];
+    case 'backup':
+      return ['Time for a backup', 'Your last export is more than 2 weeks old, or there is none yet.'];
+  }
+}
