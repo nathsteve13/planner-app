@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
@@ -21,7 +22,9 @@ import java.time.ZoneId
  */
 internal object Reminders {
   private const val LIST = "list"
-  private const val CHANNEL = "reminders"
+  /** Version 0.5 had a quieter channel, and Android never lets an app make a channel louder. */
+  private const val OLD_CHANNEL = "reminders"
+  private const val CHANNEL = "plan"
   /** A reminder that is older than this, because the phone was off, is not shown any more. */
   private val TOO_LATE = Duration.ofHours(3)
 
@@ -29,7 +32,8 @@ internal object Reminders {
 
   fun schedule(context: Context, list: String, channelName: String) {
     val manager = context.getSystemService(NotificationManager::class.java)
-    manager.createNotificationChannel(NotificationChannel(CHANNEL, channelName, NotificationManager.IMPORTANCE_DEFAULT))
+    manager.createNotificationChannel(NotificationChannel(CHANNEL, channelName, NotificationManager.IMPORTANCE_HIGH))
+    manager.deleteNotificationChannel(OLD_CHANNEL)
     saved(context).edit().putString(LIST, list).apply()
     wakeForNext(context)
   }
@@ -56,6 +60,7 @@ internal object Reminders {
       .setContentText(text)
       .setStyle(Notification.BigTextStyle().bigText(text))
       .setContentIntent(PendingIntent.getActivity(context, kind.hashCode(), open, FLAGS))
+      .setCategory(Notification.CATEGORY_REMINDER)
       .setAutoCancel(true)
       .build()
     // The tag replaces an old reminder of the same kind, so they never pile up. Without the permission, Android shows nothing.
@@ -67,8 +72,13 @@ internal object Reminders {
     val wake = PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java), FLAGS)
     alarms.cancel(wake)
     val next = read(context).minOfOrNull { timeOf(it) } ?: return
-    // Not exact, so it needs no permission. Android can bring it some minutes later.
-    alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), wake)
+    val at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    // The user chose the hour, so it comes at that minute. Without the permission, Android can bring it some minutes later.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
+      alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wake)
+    } else {
+      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wake)
+    }
   }
 
   private fun read(context: Context): List<JSONObject> {

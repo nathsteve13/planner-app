@@ -17,7 +17,7 @@ if grep -q "android.permission.INTERNET" <<<"$permissions"; then
 fi
 
 # The first three are for the widget. The last ones are for the reminders.
-allowed='WAKE_LOCK|FOREGROUND_SERVICE|RECEIVE_BOOT_COMPLETED|POST_NOTIFICATIONS'
+allowed='WAKE_LOCK|FOREGROUND_SERVICE|RECEIVE_BOOT_COMPLETED|POST_NOTIFICATIONS|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM'
 if others=$(grep "^uses-permission" <<<"$permissions" | grep -vE "'android\.permission\.($allowed)'|DYNAMIC_RECEIVER_NOT_EXPORTED"); then
     echo "FAILED: a new permission. The app must not need it: $others" >&2
     exit 1

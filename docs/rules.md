@@ -79,9 +79,10 @@ These rules were agreed before the first code. Change them only when the owner d
 
 ## Reminders
 
-- There are three, each off until the user turns it on, each with its own time, and each at most once a day: *Morning* (what is picked for today, or a question to pick), *Evening* (pick for tomorrow, and what is still open) and *Support* (late projects on Monday, a backup after 2 weeks on Saturday, the weekly review on Sunday).
-- When there is nothing to say, no reminder comes. Gym with a number of times a week never asks for anything.
-- The phone shows them without the app and without internet. They can come some minutes late, because exact alarms need a special permission.
+- There are three, each off until the user turns it on, each with its own time, and each at most once a day: *Plan your day* (every day, with what is picked, and a tap opens the list to pick from), *Plan tomorrow* (pick for tomorrow, and what is still open) and *Support* (late projects on Monday, a backup after 2 weeks on Saturday, the weekly review on Sunday).
+- The user turns them on and chooses the hour in *Settings*. Today offers *Plan your day* once, until the user says yes or no.
+- *Plan your day* comes every day, except when that day is already finished. The other two come only when there is something to say. Gym with a number of times a week never asks for anything.
+- The phone shows them without the app and without internet. They make a sound and come at the chosen minute.
 - After 2 weeks without opening the app they stop.
 
 ## Home screen widget

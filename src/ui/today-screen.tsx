@@ -12,6 +12,7 @@ import { useData, useDesk } from './desk';
 import { Icon, type IconName } from './icons';
 import { Item, Press } from './motion';
 import type { Tab } from './navigation';
+import { OfferReminder } from './reminders-screen';
 import { Button, Card, CheckBox, Choice, Dim, IconButton, TierTag, Words } from './parts';
 import { NoteRow } from './notes/note-screens';
 import { doneSheet } from './sheets';
@@ -76,6 +77,7 @@ export function TodayScreen() {
           <Section title={words.everyDay} tasks={habits} />
           <Section title={words.extra} tasks={extra} />
           <Later tasks={later} />
+          <OfferReminder />
           <Item style={styles.tomorrow}>
             {picked.length > 0 && <Button text={words.pickToday} kind="text" onPress={() => pick(day)} />}
             <Button text={forTomorrow > 0 ? words.pickedTomorrow(forTomorrow) : words.pickTomorrow} kind="second" onPress={() => pick(day + 1)} />

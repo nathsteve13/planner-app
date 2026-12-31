@@ -466,19 +466,24 @@ export const words = {
   xp: (xp: number) => `${xp} XP`,
   levelHelp: 'One empty day is safe. Two in a row end the streak. XP and levels never go down.',
 
-  reminders: 'Reminders',
-  remindersText: 'At most 3 a day, without internet',
-  remindersIntro: 'Your phone shows them by itself. The app needs no internet for this.',
+  reminders: 'Notifications',
+  offerReminder: 'Plan every day',
+  offerReminderText: 'Your phone can call you at your hour to open the app and plan your day.',
+  chooseHour: 'Choose the hour',
+  noThanks: 'No, thanks',
+  settings: 'Settings',
+  settingsText: 'Notifications and their hours',
+  remindersIntro: 'Your phone shows them at your hour, also when the app is closed. No internet is needed.',
   reminderNames: {
-    morning: ['Morning', 'What is picked for today'],
-    evening: ['Evening', 'Pick for tomorrow, and what is still open'],
+    morning: ['Plan your day', 'Every day at your hour. A tap opens your tasks.'],
+    evening: ['Plan tomorrow', 'Pick for tomorrow, and what is still open'],
     support: ['Support', 'Late projects on Monday, a backup on Saturday, the review on Sunday'],
   },
-  timeOf: (name: string) => `Time of ${name}`,
+  timeOf: (name: string) => `Hour of ${name}`,
   showExample: 'Show an example now',
-  reminderExample: 'Reminders work',
-  reminderExampleText: 'This is how a reminder looks.',
-  remindersHelp: 'A reminder can come some minutes late, because Android saves battery. When there is nothing to say, it does not come.',
+  reminderExample: 'Notifications work',
+  reminderExampleText: 'At your hour, one like this comes.',
+  remindersHelp: 'After 2 weeks without opening the app they stop. If one comes late, let this app use the battery without limits in the settings of your phone.',
   reminderBlocked: 'Android does not allow notifications for this app.',
   openSettings: 'Open settings',
 
@@ -628,12 +633,10 @@ export const weekText = (plan: Plan, { id, timesAWeek }: Task, day: Day) => word
 export function reminderText(reason: Reason): [string, string] {
   const count = (it: number) => (it === 1 ? '1 task' : `${it} tasks`);
   switch (reason.about) {
-    case 'tasks':
-      return [`${count(reason.tasks.length)} for today`, reason.tasks.join(', ')];
-    case 'pickToday':
-      return ['Nothing is picked for today', 'Choose one small thing. It takes a minute.'];
+    case 'planDay':
+      return ['Plan your day', reason.tasks.length > 0 ? `${count(reason.tasks.length)} for today: ${reason.tasks.join(', ')}` : 'Nothing is picked yet. Choose what you will do today.'];
     case 'pickTomorrow':
-      return ['Pick for tomorrow', reason.left > 0 ? `It takes 2 minutes. ${count(reason.left)} still open today.` : 'It takes 2 minutes.'];
+      return ['Plan tomorrow', reason.left > 0 ? `It takes 2 minutes. ${count(reason.left)} still open today.` : 'It takes 2 minutes.'];
     case 'left':
       return [`${count(reason.left)} still open today`, 'Finish one, or let it wait. Both are fine.'];
     case 'late':

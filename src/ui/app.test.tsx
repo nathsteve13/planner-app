@@ -444,20 +444,38 @@ describe('reminders', () => {
   const open = async () => {
     await show();
     await tapIcon('Menu');
-    await tap('Reminders');
+    await tap('Settings');
   };
   const answer = (it: 'granted' | 'never_ask_again') => jest.spyOn(PermissionsAndroid, 'request').mockResolvedValue(it);
 
   test('turn one on and change its time', async () => {
     answer('granted');
     await open();
-    await tapIcon('Morning');
-    await tapIcon('More, Time of Morning');
+    await tapIcon('Plan your day');
+    await tapIcon('More, Hour of Plan your day');
     expect(store.data.reminders.morning).toEqual({ on: true, at: 405 });
-    await fireEvent.changeText(screen.getByLabelText('Time of Morning'), '7:10');
-    await fireEvent(screen.getByLabelText('Time of Morning'), 'blur');
+    await fireEvent.changeText(screen.getByLabelText('Hour of Plan your day'), '7:10');
+    await fireEvent(screen.getByLabelText('Hour of Plan your day'), 'blur');
     expect(store.data.reminders.morning.at).toBe(430);
-    await tapIcon('Morning');
+    await tapIcon('Plan your day');
+    expect(store.data.reminders.morning.on).toBe(false);
+  });
+
+  test('Today offers it once, and yes opens the hour', async () => {
+    answer('granted');
+    saveLanguageCourse(store);
+    await show();
+    await tap('Choose the hour');
+    see('Settings');
+    expect(store.data.reminders.morning.on).toBe(true);
+    expect(store.data.remindersChosen).toBe(true);
+  });
+
+  test('no to the offer on Today', async () => {
+    saveLanguageCourse(store);
+    await show();
+    await tap('No, thanks');
+    expect(screen.queryByText('Choose the hour')).toBeNull();
     expect(store.data.reminders.morning.on).toBe(false);
   });
 
@@ -465,7 +483,7 @@ describe('reminders', () => {
     answer('never_ask_again');
     const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
     await open();
-    await tapIcon('Evening');
+    await tapIcon('Plan tomorrow');
     expect(store.data.reminders.evening.on).toBe(false);
     await tap('Open settings');
     expect(settings).toHaveBeenCalled();
@@ -475,7 +493,7 @@ describe('reminders', () => {
     answer('granted');
     await open();
     await tap('Show an example now');
-    expect(showNow).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reminders work' }));
+    expect(showNow).toHaveBeenCalledWith(expect.objectContaining({ title: 'Notifications work' }));
   });
 
   test.each([
