@@ -297,7 +297,7 @@ describe('picking', () => {
     await show();
     await tap('Pick for tomorrow');
     seeNot('Buy seeds');
-    await tap('Show 1 task of a project that starts later');
+    await tap('Show projects that start later');
     await tapIcon('Buy seeds');
     expect(plan().today(TODAY + 1)).toHaveLength(1);
   });

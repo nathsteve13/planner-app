@@ -22,10 +22,10 @@ export function PickScreen({ first }: { first: Day }) {
   // When the app stays open overnight, "tomorrow" has become today.
   const target = Math.max(chosen, today);
   const all = plan.toPick(target);
-  // A big plan has many projects, so those that start later wait behind the button below, like their tasks.
+  // A big plan has many projects, so those that start later wait behind one button, like their tasks.
   const projects = plan.projects.filter((project) => all.some((it) => it.projectId === project.id && (withLater || !plan.isForLater(it, target))));
   const filter = projects.some((it) => it.id === projectId) ? projectId : 0;
-  const later = filter === 0 ? all.filter((it) => plan.isForLater(it, target)).length : 0;
+  const hasLater = all.some((it) => plan.isForLater(it, target));
   const shown = all.filter((it) => (filter === 0 ? withLater || !plan.isForLater(it, target) : it.projectId === filter));
   const lines: (Task | Tier)[] = TIERS.flatMap((tier) => {
     const tasks = shown.filter((it) => it.tier === tier);
@@ -56,10 +56,8 @@ export function PickScreen({ first }: { first: Day }) {
                 onPress={(index) => setProjectId(index === 0 ? 0 : projects[index - 1].id)}
               />
             )}
+            {hasLater && <Button text={withLater ? words.hideLater : words.showLater} kind="second" onPress={() => setWithLater(!withLater)} />}
           </View>
-        }
-        ListFooterComponent={
-          later > 0 ? <Button text={withLater ? words.hideLater : words.showLater(later)} kind="text" onPress={() => setWithLater(!withLater)} /> : undefined
         }
         ListEmptyComponent={<Dim style={styles.empty}>{words.nothingToPick}</Dim>}
         renderItem={({ item }) =>
