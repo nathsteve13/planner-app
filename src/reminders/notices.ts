@@ -6,9 +6,8 @@ import type { Store } from '../data/store';
 import { reminderText, words } from '../ui/words';
 
 const LINKS: Record<Reason['about'], string> = {
-  tasks: 'today',
+  planDay: 'pick/today',
   left: 'today',
-  pickToday: 'pick/today',
   pickTomorrow: 'pick/tomorrow',
   late: 'milestones',
   review: 'review',

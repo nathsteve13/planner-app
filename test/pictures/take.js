@@ -131,9 +131,9 @@ async function main() {
       await picture('today-done');
       await icon('Menu');
       await picture('menu');
-      await tap('Reminders');
-      await icon('Morning');
-      await icon('Evening');
+      await tap('Settings');
+      await icon('Plan your day');
+      await icon('Plan tomorrow');
       await picture('reminders');
       await icon('Back');
       await icon('Menu');

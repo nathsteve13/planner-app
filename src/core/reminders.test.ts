@@ -28,12 +28,12 @@ test('at most three a day, for two weeks', () => {
   for (const day of days) expect(days.filter((it) => it === day).length).toBeLessThanOrEqual(3);
 });
 
-test('the morning tells what is picked, and asks when nothing is', () => {
+test('plan your day comes every day, with what is picked', () => {
   all();
   saveLanguageCourse(store);
   const [today, tomorrow] = coming('morning');
-  expect(today).toMatchObject({ day: TODAY, at: 390, reason: { about: 'tasks', tasks: ['Practice test 1'] } });
-  expect(tomorrow.reason).toEqual({ about: 'pickToday' });
+  expect(today).toMatchObject({ day: TODAY, at: 390, reason: { about: 'planDay', tasks: ['Practice test 1'] } });
+  expect(tomorrow.reason).toEqual({ about: 'planDay', tasks: [] });
   // At 20:00 the morning of today is over.
   expect(coming('morning', EIGHT)[0].day).toBe(TODAY + 1);
 });
@@ -55,10 +55,9 @@ test('the evening asks for tomorrow, and then only about what is open', () => {
   expect(coming('evening')[0].reason).toEqual({ about: 'left', left: 1 });
 });
 
-test('gym alone never asks, because skipping it is fine', () => {
+test('gym alone never asks for tomorrow, because skipping it is fine', () => {
   all();
   saveGym(store);
-  expect(coming('morning')).toEqual([]);
   expect(coming('evening')).toEqual([]);
 });
 

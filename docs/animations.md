@@ -37,7 +37,7 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | Muscle level up | The muscle glows gold with sparks, and its new level appears. |
 | Turn the 3D body | It follows the finger and turns a little further after it. The buttons turn it to a side. |
 | Open the gym | The body turns to the front, and its colours fill in. |
-| Turn a reminder on | The check draws itself with small sparks, and its time opens below it. |
+| Turn a notification on | The check draws itself with small sparks, and its time opens below it. |
 | Import a plan | What was found, or what to fix, appears line by line. After the import the time line grows. |
 | Write or change a note | The sheet slides up, and the new note pops in. |
 | Search or filter notes | Results slide to their new place. |

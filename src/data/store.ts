@@ -26,6 +26,8 @@ export interface Data {
   readonly categories: readonly string[];
   readonly mood: Mood;
   readonly reminders: Reminders;
+  /** False until the user said yes or no to a notification. */
+  readonly remindersChosen: boolean;
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -378,6 +380,7 @@ export class Store {
       gym,
       mood: MOODS.find((it) => this.setting(MOOD) === `${planningDay(this.now())} ${it}`) ?? 1,
       reminders: readReminders(this.setting(REMINDERS_KEY)),
+      remindersChosen: this.setting(REMINDERS_KEY) !== null,
       notes: notes.map(toNote),
       categories: categories === null ? CATEGORIES : (JSON.parse(categories) as string[]),
       session: gym && readOpenSession(this.setting(SESSION)),

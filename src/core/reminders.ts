@@ -24,8 +24,9 @@ export const REMINDER_DAYS = 14;
 const DAYS_WITHOUT_BACKUP = 14;
 
 export type Reason =
-  | { readonly about: 'tasks'; readonly tasks: readonly string[] }
-  | { readonly about: 'pickToday' | 'review' | 'backup' }
+  /** The open tasks of that day. None means that nothing is picked. */
+  | { readonly about: 'planDay'; readonly tasks: readonly string[] }
+  | { readonly about: 'review' | 'backup' }
   | { readonly about: 'pickTomorrow'; readonly left: number }
   | { readonly about: 'left'; readonly left: number }
   | { readonly about: 'late'; readonly projects: readonly string[] };
@@ -59,11 +60,11 @@ export function comingReminders(known: Known, minute: number): ComingReminder[] 
 }
 
 const reasons: Record<ReminderName, (known: Known, day: Day) => Reason | null> = {
+  // The user asked for this one, so it comes every day, except when that day is already finished.
   morning: ({ plan }, day) => {
     const today = plan.today(day);
     const open = today.filter((it) => !plan.doneRow(it, day));
-    if (open.length > 0) return { about: 'tasks', tasks: open.map((it) => it.title) };
-    return today.length === 0 && canPick(plan, day) ? { about: 'pickToday' } : null;
+    return plan.projects.length === 0 || (today.length > 0 && open.length === 0) ? null : { about: 'planDay', tasks: open.map((it) => it.title) };
   },
   evening: ({ plan }, day) => {
     const left = plan.today(day).filter((it) => !plan.doneRow(it, day)).length;

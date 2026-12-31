@@ -222,11 +222,11 @@ function MenuSheet() {
           navigator.go({ screen: 'backup' });
         }}
       />
-      {/* The iPhone has no reminders yet. */}
+      {/* The iPhone has no reminders yet, and there are no other settings. */}
       {Platform.OS !== 'ios' && (
         <ListRow
-          title={words.reminders}
-          subtitle={words.remindersText}
+          title={words.settings}
+          subtitle={words.settingsText}
           onPress={() => {
             close();
             navigator.go({ screen: 'reminders' });

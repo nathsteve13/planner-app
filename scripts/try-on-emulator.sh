@@ -235,14 +235,14 @@ drawn city
 
 # A reminder that Android shows without the app.
 tap Menu
-tap Reminders
-tap Morning
+tap Settings
+tap "Plan your day"
 # Android 13 and newer ask first.
 if ((level >= 33)); then tap_first Allow ALLOW; fi
 tap "Show an example now"
 sleep 2
 adb exec-out screencap -p >shots/reminders.png
-adb shell dumpsys notification --noredact | grep -q "Reminders work" || { echo "FAILED: no notification." >&2; exit 1; }
+adb shell dumpsys notification --noredact | grep -q "Notifications work" || { echo "FAILED: no notification." >&2; exit 1; }
 adb shell dumpsys alarm | grep -q "$id/app.planner.reminders.ReminderReceiver" || { echo "FAILED: Android does not wait for the next reminder." >&2; exit 1; }
 tap Back
 
@@ -300,6 +300,23 @@ wait_for Found
 adb exec-out screencap -p >shots/import.png
 tap Import
 wait_for "New language"
+
+# "Plan your day" comes at its hour, also when the app is closed.
+tap Menu
+tap Settings
+tap "Plan your day"
+if ((level >= 33)) && find_on_screen Allow >/dev/null; then tap_first Allow ALLOW; fi
+wait_for "06:30"
+adb shell input keyevent HOME
+sleep 2
+adb shell am kill "$id"
+adb shell settings put global auto_time 0
+adb shell 'date "$(date -d "@$(($(date +%s) + 86400))" +%m%d)0629$(date +%Y).45"'
+for _ in $(seq 20); do
+    sleep 3
+    if came=$(adb shell dumpsys notification --noredact | grep -m1 "Plan your day"); then break; fi
+done
+[[ -n ${came:-} ]] || { adb shell date; adb shell dumpsys alarm | grep -A8 "$id" | head -30; echo "FAILED: Plan your day did not come at its hour." >&2; exit 1; }
 
 if ! adb shell pidof "$id" >/dev/null || adb logcat -d -b crash | grep -q "$id" || adb logcat -d | grep "ANR in $id"; then
     adb logcat -d -b crash
