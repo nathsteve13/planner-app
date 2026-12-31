@@ -23,7 +23,7 @@ import { MuscleSheet } from './gym/muscle-sheet';
 import { CategorySheet, NoteSheet } from './notes/note-sheets';
 import { Confetti, CountingText, smooth } from './motion';
 import { Button, Card, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
-import { EDGE, GOLD, ON_GOLD, projectColour, SHADE, type, useColours } from './theme';
+import { EDGE, GOLD, ON_GOLD, SHADE, type, useColours } from './theme';
 import { dueText, fullDate, repeatText, weekText, words } from './words';
 
 /** What can slide up over a screen. */
@@ -443,7 +443,7 @@ function DoneSheet({ rowId, before, newLevel }: { rowId: number; before: Percent
             <Dim>{words.from(percentText(before))}</Dim>
             <CountingText from={before / 1000} to={now / 1000} wait={450} style={[type.number, { color: ink }]} />
           </View>
-          <ProgressBar value={now} colour={projectColour(project.colour)} before={before} wait={450} />
+          <ProgressBar value={now} before={before} wait={450} />
         </>
       )}
       {newLevel !== null && <NewLevel level={newLevel} />}

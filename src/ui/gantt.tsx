@@ -15,8 +15,8 @@ export interface GanttRow {
   readonly start: Day;
   readonly end: Day;
   readonly progress: Percent;
-  /** Null draws the thin bar of a milestone. */
-  readonly colour: string | null;
+  /** Its bar is thinner. */
+  readonly isMilestone: boolean;
   readonly late?: boolean;
   /** Due dates of open tasks, as small marks on the bar. */
   readonly due?: readonly Day[];
@@ -107,7 +107,7 @@ export function Gantt({ rows, today }: { rows: GanttRow[]; today: Day }) {
           {rows.map((it, index) => (
             <View key={it.key} style={[styles.name, { top: head + index * row, height: title }]}>
               <View style={[styles.behind, { backgroundColor: c.back }]}>
-                <Words kind={it.colour === null ? 'button' : 'small'} colour={it.late ? c.error : c.ink} lines={1} fixed>
+                <Words kind={it.isMilestone ? 'button' : 'small'} colour={it.late ? c.error : c.ink} lines={1} fixed>
                   {it.late ? words.lateNamed(it.title) : it.title}
                 </Words>
               </View>
@@ -131,12 +131,10 @@ function Bar({ row, index, x, width }: { row: GanttRow; index: number; x: number
   const grown = useSharedValue(0);
   useEffect(() => grown.set(withDelay(Math.min(index, 10) * 45, withTiming(1, smooth(520)))), [grown, index]);
   const growing = useAnimatedStyle(() => ({ transform: [{ scaleX: grown.value }] }));
-  const isMilestone = row.colour === null;
-  const colour = row.colour ?? c.ink;
   return (
-    <Animated.View layout={LinearTransition.duration(320).easing(SMOOTH)} style={[styles.bar, isMilestone && styles.thin, { left: x, width }, growing]}>
-      <View style={[styles.fill, styles.rest, { backgroundColor: colour }]} />
-      <View style={[styles.fill, { backgroundColor: colour, width: `${(row.progress / FULL) * 100}%` }]} />
+    <Animated.View layout={LinearTransition.duration(320).easing(SMOOTH)} style={[styles.bar, row.isMilestone && styles.thin, { left: x, width }, growing]}>
+      <View style={[styles.fill, styles.rest, { backgroundColor: c.ink }]} />
+      <View style={[styles.fill, { backgroundColor: c.ink, width: `${(row.progress / FULL) * 100}%` }]} />
     </Animated.View>
   );
 }

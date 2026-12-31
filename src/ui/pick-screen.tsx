@@ -7,7 +7,7 @@ import { isWeekly, type Task, type Tier, TIERS } from '../core/plan';
 import { useData, useDesk } from './desk';
 import { Press } from './motion';
 import { Button, CheckBox, Chips, Choice, Dim, IconButton, Words } from './parts';
-import { EDGE, projectColour, useColours } from './theme';
+import { EDGE, useColours } from './theme';
 import { dueText, inLine, weekText, words } from './words';
 
 /** Every open task of every project. The user taps what to do today or tomorrow, and each tap is saved at once. */
@@ -101,7 +101,7 @@ function PickRow({ task, target }: { task: Task; target: Day }) {
       onPress={() => store.pick(task.id, on ? null : target)}
       style={[styles.row, on ? { borderColor: c.primary, backgroundColor: c.tint } : { borderColor: c.soft, backgroundColor: c.soft }]}
     >
-      <CheckBox done={on} colour={projectColour(project.colour)} />
+      <CheckBox done={on} />
       <View style={styles.grow}>
         <Words kind="strong">{task.title}</Words>
         <Dim kind="small">{project.name}</Dim>

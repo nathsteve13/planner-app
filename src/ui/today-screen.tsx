@@ -15,7 +15,7 @@ import type { Tab } from './navigation';
 import { Button, Card, CheckBox, Choice, Dim, IconButton, TierTag, Words } from './parts';
 import { NoteRow } from './notes/note-screens';
 import { doneSheet } from './sheets';
-import { EDGE, projectColour, useColours } from './theme';
+import { EDGE, useColours } from './theme';
 import { dueText, longDate, weekText, words } from './words';
 
 export function TodayScreen() {
@@ -236,7 +236,7 @@ function TodayTask({ task }: { task: Task }) {
         aria-label={done ? words.openResultOf(task.title) : words.finishNamed(task.title)}
         style={styles.tick}
       >
-        <CheckBox done={!!done} colour={projectColour(project.colour)} />
+        <CheckBox done={!!done} />
       </Press>
       <Press smallest={0.985} onPress={() => (done ? openResult() : open({ kind: 'task', taskId: task.id }))} style={styles.taskText}>
         <View style={styles.grow}>

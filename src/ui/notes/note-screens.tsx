@@ -22,7 +22,7 @@ export function NoteRow({ note, search = '' }: { note: Note; search?: string }) 
       <View style={styles.grow}>
         <Words>
           {markFound(note.text, search).map((it, index) => (
-            <Text key={index} style={it.found && { backgroundColor: c.warm }}>
+            <Text key={index} style={it.found && { backgroundColor: c.track }}>
               {it.text}
             </Text>
           ))}

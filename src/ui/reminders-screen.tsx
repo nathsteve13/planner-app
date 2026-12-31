@@ -35,7 +35,7 @@ export function RemindersScreen() {
                 <Words kind="strong">{title}</Words>
                 <Dim kind="small">{text}</Dim>
               </View>
-              <CheckBox done={on} colour={c.primary} />
+              <CheckBox done={on} />
             </Press>
             <Part show={on}>
               <View style={styles.time}>

@@ -43,7 +43,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/icon-front.png',
       monochromeImage: './assets/icon-one-colour.png',
-      backgroundColor: '#2546CF',
+      backgroundColor: '#1F1F1E',
     },
     allowBackup: false,
     // The app stays offline. Every library permission goes too, because the app needs none.
@@ -65,7 +65,7 @@ const config: ExpoConfig = {
     ],
     [
       'expo-splash-screen',
-      { image: './assets/icon-front.png', imageWidth: 200, backgroundColor: '#2546CF', dark: { image: './assets/icon-front.png', backgroundColor: '#0D1535' } },
+      { image: './assets/icon-front.png', imageWidth: 200, backgroundColor: '#1F1F1E', dark: { image: './assets/icon-front.png', backgroundColor: '#1F1F1E' } },
     ],
     'expo-sqlite',
     [

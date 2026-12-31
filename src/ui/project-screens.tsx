@@ -19,18 +19,17 @@ export function ProjectRow({ project }: { project: Project }) {
   const { plan, day } = useData();
   const { navigator } = useDesk();
   const { line } = useColours();
-  const colour = projectColour(project.colour);
   const progress = plan.progress(project.id);
   return (
     <Press smallest={0.985} onPress={() => navigator.go({ screen: 'project', id: project.id })} style={[styles.project, { borderColor: line }]}>
       <View style={styles.row}>
-        <ColourDot colour={colour} />
+        <ColourDot colour={projectColour(project.colour)} />
         <Words kind="strong" style={styles.grow}>
           {project.name}
         </Words>
         <Words kind="number">{words.percent(percentText(progress))}</Words>
       </View>
-      <ProgressBar value={progress} colour={colour} />
+      <ProgressBar value={progress} />
       <View style={styles.row}>
         <Dim kind="small" style={styles.grow}>
           {stateOf(project, day)}
@@ -83,7 +82,7 @@ export function ProjectScreen({ id, isNew = false }: { id: number; isNew?: boole
           </Dim>
         </View>
         <View style={styles.bar}>
-          <ProgressBar value={progress} colour={projectColour(project.colour)} />
+          <ProgressBar value={progress} />
         </View>
         {milestone && (
           <Press smallest={0.985} onPress={() => navigator.go({ screen: 'milestone', id: milestone.id })} style={styles.part}>
