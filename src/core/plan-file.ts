@@ -50,6 +50,9 @@ export interface FileExercise {
 
 export interface FileGym {
   readonly name: string;
+  readonly start?: Day;
+  readonly end?: Day;
+  readonly finishedWhen?: string;
   readonly timesAWeek: number;
   readonly days: readonly { readonly name: string; readonly exercises: readonly FileExercise[] }[];
 }
@@ -246,7 +249,7 @@ class Reader {
       };
     });
     this.where = where;
-    return { name: this.text(it, 'name') ?? 'Gym', timesAWeek: this.whole(it, 'times_a_week', 1, 7) ?? 3, days: read.flatMap((one) => one ?? []) };
+    return { name: this.text(it, 'name') ?? 'Gym', ...this.dates(it, false), finishedWhen: this.text(it, 'finished_when'), timesAWeek: this.whole(it, 'times_a_week', 1, 7) ?? 3, days: read.flatMap((one) => one ?? []) };
   }
 
   private exercise(value: unknown): FileExercise | undefined {

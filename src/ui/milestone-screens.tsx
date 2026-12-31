@@ -23,6 +23,7 @@ const projectBar = (plan: Plan, day: Day, { go }: Navigator, it: Project, marks 
   progress: plan.progress(it.id),
   isMilestone: false,
   late: isLate(it, day),
+  isEndless: it.type === 'gym',
   due: marks && isOpen(it) ? plan.tasks(it.id).flatMap((task) => (isDone(task) || task.due === null ? [] : [task.due])) : [],
   onPress: () => go({ screen: 'project', id: it.id }),
 });

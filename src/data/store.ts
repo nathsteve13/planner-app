@@ -308,8 +308,9 @@ export class Store {
     });
     const habit = gym?.habit ?? gymChoices(plan).find((it) => looksLikeGym(plan, it));
     const project = habit && plan.project(habit.projectId);
-    if (habit && project) return void this.write('projects', fromProject({ ...project, type: 'gym', details: writeRoutine({ habitId: habit.id, days, own }) }));
-    const created = newProject({ type: 'gym', name: file.name, colour: 2, start: day, end: day + 3650, finishedWhen: '' });
+    const dates = defined({ start: file.start, end: file.end, finishedWhen: file.finishedWhen });
+    if (habit && project) return void this.write('projects', fromProject({ ...project, ...dates, type: 'gym', details: writeRoutine({ habitId: habit.id, days, own }) }));
+    const created = newProject({ type: 'gym', name: file.name, colour: 2, start: day, end: day + 3650, finishedWhen: '', ...dates });
     const id = this.write('projects', fromProject(created));
     const habitId = this.write('tasks', fromTask(newTask({ projectId: id, title: file.name, timesAWeek: file.timesAWeek, contribution: 0 })));
     this.write('projects', fromProject({ ...created, id, details: writeRoutine({ habitId, days, own }) }));

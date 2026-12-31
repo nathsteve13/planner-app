@@ -18,6 +18,8 @@ export interface GanttRow {
   /** Its bar is thinner. */
   readonly isMilestone: boolean;
   readonly late?: boolean;
+  /** A gym goes on for years, so it does not decide how much time the chart shows. */
+  readonly isEndless?: boolean;
   /** Due dates of open tasks, as small marks on the bar. */
   readonly due?: readonly Day[];
   readonly onPress: () => void;
@@ -34,7 +36,9 @@ export function Gantt({ rows, today }: { rows: GanttRow[]; today: Day }) {
   const { width: screen, fontScale } = useWindowDimensions();
   const [zoom, setZoom] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
-  const months = monthStarts(Math.min(today, ...rows.map((it) => it.start)), Math.max(today, ...rows.map((it) => it.end)));
+  const planned = rows.filter((it) => !it.isEndless);
+  const last = planned.length > 0 ? Math.max(today, ...planned.map((it) => it.end)) : today + 365;
+  const months = monthStarts(Math.min(today, ...rows.map((it) => it.start)), last);
   const from = months[0];
   const starts = months.slice(0, -1);
   const days = months[months.length - 1] - from;
@@ -90,7 +94,7 @@ export function Gantt({ rows, today }: { rows: GanttRow[]; today: Day }) {
                 onPress={it.onPress}
                 style={({ pressed }) => [styles.line, { top: head + index * row, height: row, paddingTop: title + 3, opacity: pressed ? 0.6 : 1 }]}
               >
-                <Bar row={it} index={index} x={x(it.start)} width={Math.max(8, x(it.end + 1) - x(it.start))} />
+                <Bar row={it} index={index} x={x(it.start)} width={Math.max(8, Math.min(width, x(it.end + 1)) - x(it.start))} />
                 {it.due?.map((day, n) => (
                   <View key={n} style={[styles.due, { left: x(day) + oneDay / 2 - 4, top: title + BAR - 1, borderColor: c.back, backgroundColor: c.ink }]} />
                 ))}
