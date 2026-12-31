@@ -257,9 +257,13 @@ drawn body
 adb exec-out screencap -p >shots/gym-body.png
 
 # The update keeps the data of version 0.4.0.
-adb root >/dev/null
-sleep 3
-adb wait-for-device
+# The connection can close for a moment while adb starts again as root, so this looks for the result.
+for _ in 1 2 3 4 5; do
+    adb root >/dev/null || true
+    sleep 3
+    adb wait-for-device
+    if [[ $(adb shell id -u) == 0 ]]; then break; fi
+done
 rm -f build/old.db
 python3 -c 'import sqlite3; sqlite3.connect("build/old.db").executescript(open("test/version-0.4.0.sql").read())'
 adb push build/old.db /data/local/tmp/old.db
