@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, type AppStateStatus, BackHandler, Linking } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
-import { EVENING, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
+import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
+import { EXAMPLE_DAYS } from '../core/gym';
 import { newMilestone, newProject, newTask } from '../core/plan';
 import { readBackup } from '../data/backup';
 import { openBackup, saveBackup } from '../data/files';
@@ -15,9 +16,11 @@ jest.mock('react-native-android-widget', () => ({ ...jest.requireActual('react-n
 
 let now: Date;
 let store: Store;
+let database: ReturnType<typeof testDatabase>;
 beforeEach(() => {
   now = EVENING;
-  store = new Store(testDatabase(), () => now);
+  database = testDatabase();
+  store = new Store(database, () => now);
 });
 
 const plan = () => store.data.plan;
@@ -73,7 +76,7 @@ describe('moving through the app', () => {
   test.each([
     ['Milestones', 'No milestones yet'],
     ['Evaluate', 'No notes here'],
-    ['Gym', 'No routine yet'],
+    ['Gym', 'No gym yet'],
   ])('the tab %s opens', async (tab, message) => {
     await show();
     await tapIcon(tab);
@@ -395,6 +398,181 @@ describe('picking', () => {
     see('Nothing is picked yet.');
     await tap('1 task is late or due soon');
     see('due today, not finished yesterday');
+  });
+});
+
+describe('gym', () => {
+  const gym = () => store.data.gym!;
+  /** A plan with Gym 3 times a week as the gym, and a routine. */
+  const setUp = async () => {
+    saveGym(store);
+    store.setUpGym(tasks()[0].id);
+    store.saveRoutine({ days: EXAMPLE_DAYS });
+    await show();
+    await tapIcon('Gym');
+  };
+  /** The sets of the exercise that is open. */
+  const finishSet = (number: number) => tapIcon(`Set ${number} done`);
+
+  test('use a habit that is there already, with a routine of my own', async () => {
+    saveGym(store);
+    await show();
+    await tapIcon('Gym');
+    see('Which one is your gym?');
+    await tap('Get fit, 3 times a week');
+    await tap('Add day');
+    await type('Name of the day', 'Push day');
+    await tap('Add exercises');
+    await tapIcon('Bench press');
+    await type('Find an exercise', 'should');
+    await tapIcon('Shoulder press');
+    await tap('Add 2 exercises');
+    await tapIcon('More, Sets of Bench press');
+    await tap('Ready');
+    see('Next: Push day');
+    expect(gym().routine.days).toEqual([{ name: 'Push day', exercises: [{ id: 'bench', sets: 4, reps: 10 }, { id: 'press', sets: 3, reps: 10 }] }]);
+    expect(gym().emptyDays).toHaveLength(1);
+  });
+
+  test('start a new gym project with the example routine', async () => {
+    await show();
+    await tapIcon('Gym');
+    await tap('Start a new gym project');
+    await tap('Use an example with 3 days');
+    await back();
+    see('Next: Day A');
+    expect(gym().habit.timesAWeek).toBe(3);
+  });
+
+  test('do a session, with a weight of my own, and see what grew', async () => {
+    await setUp();
+    await tap('Start session');
+    await tapIcon('Bench press');
+    await tapIcon('More, Weight of set 1');
+    await finishSet(1);
+    const weight = screen.getByLabelText('Weight of set 2');
+    expect(weight.props.value).toBe('42.5');
+    await fireEvent(weight, 'focus');
+    await fireEvent.changeText(weight, '47,5');
+    await fireEvent(weight, 'endEditing');
+    await finishSet(2);
+    await tap('Next: Bent-over row');
+    await finishSet(1);
+    await back();
+    see('2 of 4 sets done');
+    await tap('Finish session');
+    see('Session done');
+    see('+2 points');
+    expect(gym().results[0].session).toMatchObject({ day: TODAY, name: 'Day A', sets: { bench: [[170, 8], [190, 8]], row: [[120, 8]] } });
+    expect(plan().doneRow(gym().habit, TODAY)).toBeDefined();
+    await tap('See my muscles');
+    see('Session done today');
+  });
+
+  test('an open session is still there after the app was closed', async () => {
+    await setUp();
+    await tap('Start session');
+    await tapIcon('Bench press');
+    await finishSet(1);
+    await screen.unmount();
+    store = new Store(database, () => now);
+    await show();
+    await tapIcon('Gym');
+    await tap('Continue session');
+    see('1 of 4 sets done');
+  });
+
+  test('choose only the exercises that I did, on an earlier day', async () => {
+    await setUp();
+    await tap('Free choice');
+    await tap('Start session');
+    await type('Find an exercise', 'curl');
+    await tapIcon('Biceps curl');
+    await tap('Add 1 exercise');
+    await tapIcon('Biceps curl');
+    await finishSet(1);
+    await tap('Back to the list');
+    await tapIcon('Day of this session, 5 May 2027');
+    await tapIcon('4 May 2027');
+    await tap('Finish session');
+    expect(gym().results[0].session).toMatchObject({ day: TODAY - 1, name: '', sets: { curl: [[40, 10]] } });
+  });
+
+  test('add an exercise of my own', async () => {
+    await setUp();
+    await tap('All exercises');
+    await tap('Add my own exercise');
+    await tap('Save exercise');
+    see('Give the exercise a name.');
+    await type('Name', 'Rope climb');
+    await fireEvent.press(screen.getAllByText('Biceps')[0]);
+    await tap('Save exercise');
+    expect(gym().routine.own['own-1']).toMatchObject({ name: 'Rope climb', main: ['biceps'], unit: 'reps' });
+    await type('Find an exercise', 'rope');
+    see('Rope climb');
+  });
+
+  test('look at an old session, change it, delete it and bring it back', async () => {
+    saveGym(store);
+    saveGymHistory(store);
+    await show();
+    await tapIcon('Gym');
+    await tap('See all sessions');
+    see('5 sessions');
+    await tap('Thu 29 Apr, Day A');
+    see('42.5 kg × 8');
+    see('New best: 42.5 kg × 8');
+    await tap('Change this session');
+    await tapIcon('Bench press');
+    await tapIcon('More, Reps of set 1');
+    await back();
+    await tap('Save session');
+    expect(gym().bestSet('bench')).toEqual([170, 9]);
+    await tap('Delete this session');
+    see('4 sessions');
+    expect(gym().bestSet('bench')).toEqual([160, 8]);
+    await tap('Undo');
+    see('5 sessions');
+    expect(gym().bestSet('bench')).toEqual([170, 9]);
+  });
+
+  test('add the sets of a gym day that was finished without them', async () => {
+    await setUp();
+    await tap('Mon 3 May');
+    await tap('Add what I did');
+    await tap('Add exercises');
+    await type('Find an exercise', 'squat');
+    await tapIcon('Squat');
+    await tap('Add 1 exercise');
+    await tapIcon('Squat');
+    await finishSet(1);
+    await back();
+    await tap('Save session');
+    expect(gym().results).toHaveLength(1);
+    expect(gym().emptyDays).toHaveLength(0);
+    expect(plan().habitDays(gym().habit.id)).toBe(1);
+  });
+
+  test('see the level and the best sets of a muscle', async () => {
+    saveGym(store);
+    saveGymHistory(store);
+    await show();
+    await tapIcon('Gym');
+    await tapIcon('Chest, level 2');
+    see('6 of 8 points to level 3');
+    see('42.5 kg × 8');
+  });
+
+  test('the gym task on Today opens the session', async () => {
+    saveGym(store);
+    saveGymHistory(store);
+    store.pick(gym().habit.id, TODAY);
+    await show();
+    await tapIcon('Finish Gym');
+    see('Day B');
+    await tap('Throw this session away');
+    see('Pick for tomorrow');
+    expect(plan().doneRow(gym().habit, TODAY)).toBeUndefined();
   });
 });
 

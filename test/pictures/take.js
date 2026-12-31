@@ -128,7 +128,8 @@ async function main() {
       await tap('Backup and storage');
       await picture('backup');
       await icon('Back');
-      await icon('Level 1');
+      await page.getByLabel(/^Level /).last().click();
+      await page.waitForTimeout(80);
       await picture('level');
       await icon('Close');
       await icon('Milestones');
@@ -163,6 +164,54 @@ async function main() {
     });
   }
 
+  for (const colorScheme of ['light', 'dark']) {
+    await way(`${colorScheme}-gym`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
+      await icon('Gym');
+      await picture('');
+      await page.getByText('All exercises').scrollIntoViewIfNeeded();
+      await picture('-end');
+      await page.getByLabel(/^Chest, level/).click();
+      await picture('-muscle');
+      await page.mouse.click(180, 20);
+      await page.waitForTimeout(300);
+      await tap('Start session');
+      await picture('-session');
+      await icon('Squat');
+      await icon('Set 1 done');
+      await icon('More, Weight of set 2');
+      await icon('Set 2 done');
+      await picture('-sets');
+      await page.getByText('Remove from this session').scrollIntoViewIfNeeded();
+      await picture('-how');
+      await icon('Back');
+      await tap('Add exercises');
+      await icon('Hip thrust');
+      await picture('-pick');
+      await tap('Add my own exercise');
+      await type('Name', 'Rope climb');
+      await tap('Save exercise');
+      await picture('-own');
+      await icon('Back');
+      await tap('Add 1 exercise');
+      await icon('Hip thrust');
+      await icon('Set 1 done');
+      await icon('Back');
+      await tap('Finish session');
+      await picture('-done');
+      await icon('Back');
+      await tap('See all sessions');
+      await picture('-history');
+      await tap('Thu 29 Apr, Day A');
+      await picture('-log');
+      await icon('Back');
+      await icon('Back');
+      await tap('Edit routine');
+      await picture('-routine');
+      await icon('Bench press');
+      await picture('-exercise');
+    });
+  }
+
   await way('large-', { viewport: { width: 360, height: 640 } }, async ({ page, tap, icon, picture }) => {
     const enlarge = () => page.evaluate(largeText);
     await enlarge();
@@ -187,6 +236,21 @@ async function main() {
     await tap('Add task');
     await enlarge();
     await picture('task-form');
+    await icon('Back');
+    await icon('Gym');
+    await enlarge();
+    await picture('gym');
+    await tap('Start session');
+    await enlarge();
+    await picture('gym-session');
+    await icon('Squat');
+    await enlarge();
+    await picture('gym-sets');
+    await icon('Back');
+    await icon('Back');
+    await tap('Edit routine');
+    await enlarge();
+    await picture('gym-routine');
   });
 
   // [name, width, height, finished tasks], on the wallpapers that are the hardest to read on.

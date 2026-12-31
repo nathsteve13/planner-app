@@ -12,6 +12,7 @@ import { drawSkyline, HEADER, skylineOf, towerTop, towerWidth } from './skyline'
 export const WIDGETS = ['PlannerWide', 'PlannerTall'] as const;
 
 export const FINISH = 'FINISH';
+export const GYM_LINK = 'planner://gym';
 export const resultLink = (taskId: number) => `planner://result/${taskId}`;
 
 const WHITE = '#FFFFFF';
@@ -24,7 +25,7 @@ interface Props {
   height: number;
 }
 
-export function PlannerWidget({ data: { plan, day }, width, height }: Props) {
+export function PlannerWidget({ data: { plan, day, gym }, width, height }: Props) {
   const tasks = plan.today(day);
   const finished = tasks.filter((it) => plan.doneRow(it, day)).length;
   const done = tasks.length === 0 ? 0 : Math.round((finished / tasks.length) * FULL);
@@ -67,7 +68,7 @@ export function PlannerWidget({ data: { plan, day }, width, height }: Props) {
           {tasks.length === 0 ? (
             <TextWidget text={words.widgetEmpty} maxLines={3} style={{ color: WHITE, fontSize: 15, fontFamily: 'Figtree-SemiBold' }} />
           ) : (
-            shown.slice(0, room).map((it) => <Row key={it.id} task={it} done={!!plan.doneRow(it, day)} />)
+            shown.slice(0, room).map((it) => <Row key={it.id} task={it} isGym={it.id === gym?.habit.id} done={!!plan.doneRow(it, day)} />)
           )}
         </FlexWidget>
       </FlexWidget>
@@ -75,11 +76,13 @@ export function PlannerWidget({ data: { plan, day }, width, height }: Props) {
   );
 }
 
-function Row({ task, done }: { task: Task; done: boolean }) {
-  // A task with a standard needs a number, and a widget has no keyboard.
+function Row({ task, isGym, done }: { task: Task; isGym: boolean; done: boolean }) {
+  // A task with a standard needs a number, and the gym needs sets. A widget has no keyboard for them.
   const click = done
     ? { clickAction: 'OPEN_APP' }
-    : task.standard !== null && !isDone(task)
+    : isGym
+      ? { clickAction: 'OPEN_URI', clickActionData: { uri: GYM_LINK } }
+      : task.standard !== null && !isDone(task)
       ? { clickAction: 'OPEN_URI', clickActionData: { uri: resultLink(task.id) } }
       : { clickAction: FINISH, clickActionData: { taskId: task.id } };
   return (

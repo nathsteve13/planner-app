@@ -236,12 +236,12 @@ export function ListRow({ title, subtitle, end, icon, onPress }: ListRowProps) {
 }
 
 /** A name on the left and its value on the right. */
-export function ValueRow({ name, value, first = false }: { name: string; value: string; first?: boolean }) {
+export function ValueRow({ name, value, first = false, colour }: { name: string; value: string; first?: boolean; colour?: string }) {
   const { line } = useColours();
   return (
     <View style={[styles.valueRow, { borderColor: line, borderTopWidth: first ? 0 : 1 }]}>
       <Words style={styles.grow}>{name}</Words>
-      <Words kind="strong" style={styles.end}>
+      <Words kind="strong" colour={colour} style={styles.end}>
         {value}
       </Words>
     </View>

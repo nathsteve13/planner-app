@@ -8,6 +8,10 @@ import type { Store } from '../data/store';
 import { BackupScreen } from './backup-screen';
 import { DataContext, type Desk, DeskContext } from './desk';
 import { MilestoneForm, ProjectForm, TaskForm } from './forms';
+import { ExercisesScreen, OwnExerciseForm, RoutineScreen } from './gym/choose-screens';
+import { GymScreen } from './gym/gym-screen';
+import { ExerciseScreen, HistoryScreen, LogScreen } from './gym/history-screens';
+import { SessionDoneScreen, SessionScreen, SetsScreen } from './gym/session-screens';
 import { Message, type Note } from './message';
 import { type Place, Stage, tabOf, useNavigator } from './navigation';
 import { PickScreen } from './pick-screen';
@@ -68,14 +72,25 @@ function Planner({ store }: { store: Store }) {
   const say = useCallback((text: string, undo?: () => void) => setNote({ text, undo }), []);
   const close = useCallback(() => setSheet(null), []);
 
+  const startGym = useCallback(() => {
+    const { gym, session, day } = store.data;
+    if (!gym) return navigator.tab('gym');
+    if (!session) store.saveSession(gym.start(day, gym.nextDay()));
+    setSheet(null);
+    navigator.go({ screen: 'gymSession' });
+  }, [store, navigator]);
+
   const desk = useMemo<Desk>(
     () => ({
+      startGym,
       store,
       navigator,
       open: setSheet,
       close,
       say,
       finish: (id) => {
+        // A gym day is finished by its exercises.
+        if (store.data.gym?.habit.id === id) return startGym();
         if (store.data.plan.task(id)?.standard != null) return setSheet({ kind: 'result', taskId: id });
         const done = store.finish(id);
         if (!done) return;
@@ -87,12 +102,17 @@ function Planner({ store }: { store: Store }) {
         else setTimeout(show, CHECK_PAUSE);
       },
     }),
-    [store, navigator, close, say, still],
+    [store, navigator, close, say, still, startGym],
   );
 
-  // The widget opens a task that needs a result with a link such as planner://result/12.
+  // The widget opens a task that needs a result with a link such as planner://result/12, and the gym with planner://gym.
+  const startNow = useRef(startGym);
+  useEffect(() => {
+    startNow.current = startGym;
+  });
   useEffect(() => {
     const openLink = (link?: string | null) => {
+      if (link === 'planner://gym') return startNow.current();
       const id = Number(link?.match(/^planner:\/\/result\/(\d+)$/)?.[1]);
       const task = store.data.plan.task(id);
       if (task && task.standard !== null && !isDone(task)) setSheet({ kind: 'result', taskId: id });
@@ -112,13 +132,15 @@ function Planner({ store }: { store: Store }) {
           </View>
           <TabBar selected={tab} adding={sheet?.kind === 'add'} />
           {/* A message sits where the Save button of a form is, so it leaves when a form opens. */}
-          <Message note={tab === null && navigator.place.screen !== 'backup' ? null : note} onGone={() => setNote(null)} overTabs={tab !== null} />
+          <Message note={tab === null && FORMS.includes(navigator.place.screen) ? null : note} onGone={() => setNote(null)} overTabs={tab !== null} />
           <SheetHost sheet={sheet} />
         </KeyboardAvoidingView>
       </DataContext>
     </DeskContext>
   );
 }
+
+const FORMS: Place['screen'][] = ['projectForm', 'taskForm', 'milestoneForm', 'pick', 'gymPick', 'ownExercise'];
 
 function screenOf(place: Place) {
   switch (place.screen) {
@@ -127,8 +149,29 @@ function screenOf(place: Place) {
     case 'milestones':
       return <MilestonesScreen />;
     case 'evaluate':
-    case 'gym':
       return <EmptyTab tab={place.screen} />;
+    case 'gym':
+      return <GymScreen />;
+    case 'gymSession':
+      return <SessionScreen />;
+    case 'gymSets':
+      return <SetsScreen id={place.exercise} />;
+    case 'gymPick':
+      return <ExercisesScreen target={place.target} />;
+    case 'gymRoutine':
+      return <RoutineScreen first={place.day ?? 0} />;
+    case 'gymHistory':
+      return <HistoryScreen />;
+    case 'gymLog':
+      return <LogScreen id={place.id} />;
+    case 'gymDone':
+      return <SessionDoneScreen id={place.rowId} newLevel={place.newLevel} />;
+    case 'exercises':
+      return <ExercisesScreen />;
+    case 'exercise':
+      return <ExerciseScreen id={place.exercise} />;
+    case 'ownExercise':
+      return <OwnExerciseForm />;
     case 'pick':
       return <PickScreen first={place.day} />;
     case 'milestone':

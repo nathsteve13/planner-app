@@ -48,10 +48,10 @@ export function Press({ smallest = 0.94, style, ...props }: PressProps) {
 }
 
 /** A line of a list. It pops in, leaves, and moves when another line comes or goes. */
-export const Item = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
+export const Item = ({ children, style, wait = 0 }: { children: ReactNode; style?: StyleProp<ViewStyle>; wait?: number }) => (
   <Animated.View
     layout={LinearTransition.duration(300).easing(SMOOTH)}
-    entering={FadeIn.duration(260)}
+    entering={FadeIn.duration(260).delay(wait)}
     exiting={FadeOut.duration(160)}
     style={style}
   >
@@ -60,7 +60,15 @@ export const Item = ({ children, style }: { children: ReactNode; style?: StylePr
 );
 
 /** Counts from [from] to [to], such as "25%" to "50%". Screen readers hear only the end. */
-export function CountingText({ from = 0, to, wait = 0, style }: { from?: number; to: number; wait?: number; style: StyleProp<TextStyle> }) {
+interface CountingProps {
+  from?: number;
+  to: number;
+  wait?: number;
+  unit?: string;
+  style: StyleProp<TextStyle>;
+}
+
+export function CountingText({ from = 0, to, wait = 0, unit = '%', style }: CountingProps) {
   const still = useReducedMotion();
   const [start] = useState(from);
   const [part, setPart] = useState(still || start === to ? 1 : 0);
@@ -76,10 +84,10 @@ export function CountingText({ from = 0, to, wait = 0, style }: { from?: number;
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, [start, to, wait, still]);
-  const end = `${plainNumber(to)}%`;
+  const end = `${plainNumber(to)}${unit}`;
   return (
     <Text style={style} aria-label={end}>
-      {part === 1 ? end : `${plainNumber(start + (to - start) * part)}%`}
+      {part === 1 ? end : `${plainNumber(unit ? start + (to - start) * part : Math.round(start + (to - start) * part))}${unit}`}
     </Text>
   );
 }

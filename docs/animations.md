@@ -28,6 +28,8 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | Add, drop, move or delete an item | A new item pops in. A removed item leaves, and the others close the gap. |
 | Change the mood | The switch slides and the sky changes colour slowly. |
 | Change a choice or a number | The marker slides. A higher number comes from below, a lower one from above. |
+| Choose exercises | The check draws itself with small sparks, and the number on the button changes. |
+| See the points of a muscle | The bars grow from the bottom, one after another. |
 | Finish a set | The check draws itself with small sparks. A new best pops in. |
 | Finish a gym session | The body turns to each trained muscle. The muscle swells, glows and takes its new colour. |
 | Muscle level up | The muscle glows gold with sparks, and its new level appears. |

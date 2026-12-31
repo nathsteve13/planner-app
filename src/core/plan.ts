@@ -39,6 +39,8 @@ export interface Project {
   /** The day when the user said that the final result is true. */
   readonly confirmedOn: Day | null;
   readonly deletedOn: Day | null;
+  /** What only this type of project knows, as JSON. */
+  readonly details: string | null;
 }
 
 /**
@@ -71,6 +73,8 @@ export interface Task {
   readonly shareWhenDone: Percent | null;
   readonly earned: Percent | null;
   readonly deletedOn: Day | null;
+  /** What only this type of project knows about a finished task, as JSON. */
+  readonly details: string | null;
 }
 
 /** An [id] of 0 means that it is not saved yet. */
@@ -85,6 +89,7 @@ export const newProject = (
   closedOn: null,
   confirmedOn: null,
   deletedOn: null,
+  details: null,
   ...project,
 });
 
@@ -117,6 +122,7 @@ export const newTask = (task: Pick<Task, 'projectId' | 'title'> & Partial<Task>)
   shareWhenDone: null,
   earned: null,
   deletedOn: null,
+  details: null,
   ...task,
 });
 
@@ -270,6 +276,11 @@ export class Plan {
     return earnedIn(this.daysByHabit.get(habitId) ?? []);
   }
 
+  /** The finished days of a habit. */
+  habitRows(habitId: number): readonly Task[] {
+    return this.daysByHabit.get(habitId) ?? [];
+  }
+
   habitDays(habitId: number): number {
     return this.daysByHabit.get(habitId)?.length ?? 0;
   }
@@ -384,10 +395,10 @@ export class Plan {
     const ids = new Set(gone.map((it) => it.id));
     return {
       milestones: this.everyMilestone.filter((it) => isOld(it) && it.name !== '').map((it) => ({ ...it, name: '', ifMissed: '' })),
-      projects: gone.filter((it) => it.name !== '').map((it) => ({ ...it, name: '', finishedWhen: '' })),
+      projects: gone.filter((it) => it.name !== '').map((it) => ({ ...it, name: '', finishedWhen: '', details: null })),
       tasks: this.rows
-        .filter((it) => (isOld(it) || ids.has(it.projectId)) && (it.title !== '' || it.resultName !== null))
-        .map((it) => ({ ...it, title: '', resultName: null })),
+        .filter((it) => (isOld(it) || ids.has(it.projectId)) && (it.title !== '' || it.resultName !== null || it.details !== null))
+        .map((it) => ({ ...it, title: '', resultName: null, details: null })),
     };
   }
 }

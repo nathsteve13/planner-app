@@ -20,6 +20,10 @@ const light = {
   onSky: '#10203F',
   pill: '#FFFFFFD1',
   onPill: '#16213D',
+  figure: '#2A3553',
+  moving: '#E2502F',
+  machine: '#97A1BB',
+  gym: '#E4EBFB',
 };
 
 export type Colours = typeof light;
@@ -43,6 +47,10 @@ const dark: Colours = {
   onSky: '#FFFFFF',
   pill: '#0A0F2899',
   onPill: '#FFFFFF',
+  figure: '#C9D2EE',
+  moving: '#FF8A66',
+  machine: '#5E6A92',
+  gym: '#1A2450',
 };
 
 export const themes = { light, dark };

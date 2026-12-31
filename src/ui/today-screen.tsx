@@ -125,14 +125,18 @@ function Pill({ text, icon, label = text, onPress }: { text: string; icon?: Icon
 }
 
 function TodayTask({ task }: { task: Task }) {
-  const { plan, day } = useData();
-  const { open, finish } = useDesk();
+  const { plan, day, gym } = useData();
+  const { open, finish, navigator } = useDesk();
   const c = useColours();
   const project = plan.project(task.projectId);
   if (!project) return null;
   const done = plan.doneRow(task, day);
   const gain = done ? (done.earned ? words.plusPercent(percentText(done.earned)) : words.done) : gainText(plan, task);
-  const openResult = () => done && open(doneSheet(plan, done));
+  const openResult = () => {
+    if (!done) return;
+    if (gym?.habit.id === task.id) navigator.go({ screen: 'gymLog', id: done.id });
+    else open(doneSheet(plan, done));
+  };
   return (
     <Item style={[styles.task, done ? { borderColor: c.line } : { borderColor: c.soft, backgroundColor: c.soft }]}>
       <Press
@@ -187,7 +191,7 @@ export function Empty({ tab, children }: { tab: Tab; children?: ReactNode }) {
   );
 }
 
-export function EmptyTab({ tab }: { tab: 'evaluate' | 'gym' }) {
+export function EmptyTab({ tab }: { tab: 'evaluate' }) {
   const { top } = useSafeAreaInsets();
   return (
     <ScrollView contentContainerStyle={{ padding: EDGE, paddingTop: top + EDGE }}>

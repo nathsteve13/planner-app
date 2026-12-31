@@ -1,4 +1,5 @@
 import { type Day, dayOf, WEEK } from '../src/core/day';
+import { EXAMPLE_DAYS, KG, type OpenSession } from '../src/core/gym';
 import { newMilestone, newProject, newTask, type Task } from '../src/core/plan';
 import type { Store } from '../src/data/store';
 
@@ -45,6 +46,29 @@ export function saveGym(store: Store) {
   const projectId = store.saveProject(newProject({ name: 'Get fit', colour: 0, start: TODAY - 9, end: TODAY + 90, finishedWhen: 'I can do 10 pull-ups' }));
   const habitId = store.saveTask(newTask({ projectId, title: 'Gym', timesAWeek: 3 }));
   store.saveTask(newTask({ projectId, title: '', habitId, doneOn: TODAY - 2, earned: 0 }));
+}
+
+const sets = (count: number, weight: number, reps: number) => Array.from({ length: count }, () => ({ weight: weight * KG, reps, done: true }));
+
+/** The example routine with four finished sessions. The habit was picked for today. */
+export function saveGymHistory(store: Store) {
+  const habit = store.data.plan.projects.flatMap((it) => store.data.plan.tasks(it.id)).find((it) => it.title === 'Gym')!;
+  store.setUpGym(habit.id);
+  store.saveRoutine({ days: EXAMPLE_DAYS });
+  const train = (ago: number, name: string, exercises: OpenSession['exercises']) => {
+    store.saveSession({ rowId: 0, day: TODAY - ago, name, exercises });
+    store.finishSession();
+  };
+  const dayA = (kg: number) => [
+    { id: 'bench', sets: sets(4, kg, 8) },
+    { id: 'row', sets: sets(4, kg - 5, 8) },
+    { id: 'press', sets: sets(3, 22.5, 10) },
+    { id: 'push', sets: sets(3, 20, 12) },
+  ];
+  train(14, 'Day A', dayA(40));
+  train(12, 'Day B', [{ id: 'squat', sets: sets(4, 50, 8) }, { id: 'rdl', sets: sets(3, 40, 10) }, { id: 'lunge', sets: sets(3, 0, 10) }]);
+  train(9, 'Day C', [{ id: 'pulldown', sets: sets(4, 35, 10) }, { id: 'curl', sets: sets(3, 10, 12) }, { id: 'plank', sets: sets(3, 0, 40) }]);
+  train(6, 'Day A', dayA(42.5));
 }
 
 /** Two years of milestones around the projects that are there already. */

@@ -1,7 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { type Day, planningDay } from '../core/day';
 import type { Percent } from '../core/percent';
-import { hasDays, isDone, type Milestone, Plan, type Project, type Task } from '../core/plan';
+import { type Gym, gymOf, type OpenSession, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
+import { hasDays, isDone, type Milestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
 import {
   fromMilestone, fromProject, fromTask, type MilestoneRow, prepare, type ProjectRow, type TaskRow, toMilestone, toProject, toTask,
@@ -12,6 +13,10 @@ export interface Data {
   readonly plan: Plan;
   readonly day: Day;
   readonly lastBackup: Day | null;
+  /** Null until the user sets it up. */
+  readonly gym: Gym | null;
+  /** The gym session that is not finished yet. */
+  readonly session: OpenSession | null;
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -125,10 +130,67 @@ export class Store {
     if (milestones.length + projects.length + tasks.length === 0) return;
     this.change(() => {
       for (const it of milestones) this.write('milestones', fromMilestone(it));
-      // The details of a project type can hold texts too, so they go as well.
-      for (const it of projects) this.write('projects', { ...fromProject(it), details: null });
-      for (const it of tasks) this.write('tasks', { ...fromTask(it), details: null });
+      for (const it of projects) this.write('projects', fromProject(it));
+      for (const it of tasks) this.write('tasks', fromTask(it));
     });
+  }
+
+  // Gym
+
+  /** Makes a habit and its project the gym. Its finished days and its goal stay. */
+  setUpGym(habitId: number) {
+    this.change(() => {
+      const { plan } = this.data;
+      const project = plan.project(plan.task(habitId)?.projectId ?? 0);
+      if (project) this.write('projects', fromProject({ ...project, type: 'gym', details: writeRoutine({ habitId, days: [], own: {} }) }));
+    });
+  }
+
+  /** A new gym project with a goal of [timesAWeek]. It never ends by itself. */
+  createGym(names: { project: string; task: string; finishedWhen: string }, timesAWeek: number) {
+    this.change(() => {
+      const { day } = this.data;
+      const project = newProject({ type: 'gym', name: names.project, colour: 2, start: day, end: day + 3650, finishedWhen: names.finishedWhen });
+      const id = this.write('projects', fromProject(project));
+      const habitId = this.write('tasks', fromTask(newTask({ projectId: id, title: names.task, timesAWeek, contribution: 0 })));
+      this.write('projects', fromProject({ ...project, id, details: writeRoutine({ habitId, days: [], own: {} }) }));
+    });
+  }
+
+  saveRoutine(change: Partial<Pick<Routine, 'days' | 'own'>>) {
+    const { gym } = this.data;
+    if (gym) this.saveProject({ ...gym.project, details: writeRoutine({ ...gym.routine, ...change }) });
+  }
+
+  /** Saves each tap of a session, so a closed app loses nothing. Null forgets it. */
+  saveSession(session: OpenSession | null) {
+    this.change(() => this.setSession(session));
+  }
+
+  /** Finishes the gym habit on the day of the session. Null when another session has that day already. */
+  finishSession(): Finished | null {
+    return this.change(() => {
+      const { session, gym, plan } = this.data;
+      if (!session || !gym) return null;
+      const { habit, project } = gym;
+      if (plan.habitRows(habit.id).some((it) => it.doneOn === session.day && it.id !== session.rowId)) return null;
+      const old = plan.task(session.rowId);
+      const row = old ? { ...old, doneOn: session.day } : plan.finish(habit, session.day);
+      const rowId = this.write('tasks', fromTask({ ...row, details: writeSession(session) }));
+      this.setSession(null);
+      const { level } = this.read().plan;
+      return { rowId, before: plan.progress(project.id), newLevel: level > plan.level ? level : null };
+    });
+  }
+
+  /** Puts a finished day back that was just deleted. */
+  restoreRow(row: Task) {
+    this.change(() => this.write('tasks', fromTask(row)));
+  }
+
+  private setSession(session: OpenSession | null) {
+    if (session) this.set(SESSION, writeOpenSession(session));
+    else this.db.runSync('DELETE FROM settings WHERE name = ?', SESSION);
   }
 
   // Backup
@@ -145,6 +207,7 @@ export class Store {
   restore(backup: Backup) {
     this.change(() => {
       this.db.execSync('DELETE FROM tasks; DELETE FROM projects; DELETE FROM milestones');
+      this.setSession(null);
       for (const it of backup.milestones) this.write('milestones', it);
       for (const it of backup.projects) this.write('projects', it);
       for (const it of backup.tasks) this.write('tasks', it);
@@ -171,11 +234,15 @@ export class Store {
 
   private read(): Data {
     const { milestones, projects, tasks } = this.rows();
-    const saved = this.db.getFirstSync<{ value: string }>('SELECT value FROM settings WHERE name = ?', LAST_BACKUP);
+    const plan = new Plan(projects.map(toProject), tasks.map(toTask), milestones.map(toMilestone));
+    const lastBackup = this.setting(LAST_BACKUP);
+    const gym = gymOf(plan);
     return {
-      plan: new Plan(projects.map(toProject), tasks.map(toTask), milestones.map(toMilestone)),
+      plan,
       day: planningDay(this.now()),
-      lastBackup: saved ? Number(saved.value) : null,
+      lastBackup: lastBackup === null ? null : Number(lastBackup),
+      gym,
+      session: gym && readOpenSession(this.setting(SESSION)),
     };
   }
 
@@ -199,9 +266,14 @@ export class Store {
     return id || this.db.getFirstSync<{ id: number }>('SELECT last_insert_rowid() AS id')!.id;
   }
 
+  private setting(name: string): string | null {
+    return this.db.getFirstSync<{ value: string }>('SELECT value FROM settings WHERE name = ?', name)?.value ?? null;
+  }
+
   private set(name: string, value: string) {
     this.db.runSync('INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)', name, value);
   }
 }
 
 const LAST_BACKUP = 'last_backup';
+const SESSION = 'gym_session';

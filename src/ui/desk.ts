@@ -11,6 +11,8 @@ export interface Desk {
   close: () => void;
   /** Shows a message for a few seconds, with Undo if there is something to undo. */
   say: (text: string, undo?: () => void) => void;
+  /** Opens the gym session, and starts the next workout when there is none. */
+  startGym: () => void;
   /** Finishes a task, and asks for the result first when it has a standard. */
   finish: (taskId: number) => void;
 }
