@@ -303,6 +303,7 @@ tap Import
 wait_for "New language"
 
 # "Plan your day" comes at its hour, also when the app is closed.
+tap Today
 tap Menu
 tap Settings
 tap "Plan your day"
