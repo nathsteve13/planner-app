@@ -1,7 +1,6 @@
 * text=auto eol=lf
-*.bat text eol=crlf
-*.jar binary
 *.jks binary
 *.ttf binary
+*.png binary
 design/planner-design.html linguist-generated
 design/source/model.js linguist-generated

@@ -7,12 +7,8 @@ These parts come from other people and keep their own licences:
   https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
   Changed: reduced, joined and coloured.
 
-Fonts (app/src/main/res/font)
+Fonts (assets/fonts)
   Unbounded, (c) 2022 The Unbounded Project Authors, SIL Open Font License 1.1
   Figtree, (c) 2022 The Figtree Project Authors, SIL Open Font License 1.1
   Full texts are in licenses/. Changed: only Latin letters are kept, and
-  Unbounded has one weight.
-
-Android skills (.claude/skills, except match-the-design)
-  (c) Google LLC, Apache License 2.0 (.claude/skills/LICENSE.txt)
-  https://github.com/android/skills, commit c3391a1
+  each file has one weight.

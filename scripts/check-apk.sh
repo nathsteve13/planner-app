@@ -3,7 +3,9 @@
 # Usage: scripts/check-apk.sh path/to/app.apk
 set -euo pipefail
 apk=$1
-limit_mb=20
+# The code for 64-bit phones is bigger. React Native itself takes most of both.
+limit_mb=24
+[[ $apk == *64* ]] && limit_mb=30
 sdk=${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK folder}
 aapt2=$(find "$sdk/build-tools" -name aapt2 | sort -V | tail -1)
 

@@ -1,0 +1,236 @@
+import { type Day, parts, WEEK, type Weekday, weekday } from '../core/day';
+import type { Problem } from '../core/drafts';
+
+/** All text for the user is in this file, in simple English. */
+export const words = {
+  tabs: { today: 'Today', milestones: 'Milestones', evaluate: 'Evaluate', gym: 'Gym' },
+  add: 'Add',
+  back: 'Back',
+  close: 'Close',
+  menu: 'Menu',
+  undo: 'Undo',
+  choose: 'Choose',
+  percent: (value: string) => `${value}%`,
+  plusPercent: (value: string) => `+${value}%`,
+  plusPercentOr: (value: string, reached: string) => `+${value} or ${reached}%`,
+  plusXp: (xp: number) => `+${xp} XP`,
+  days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
+
+  empty: {
+    today: ['Your city starts here', 'Every goal becomes a building. Every finished task makes it taller.'],
+    milestones: ['No projects yet', 'A project is a goal with a result that you can check. Milestones come in the next version.'],
+    evaluate: ['No notes here', 'Notes come in a later version.'],
+    gym: ['No routine yet', 'Your routine and the 3D body come in a later version.'],
+  },
+  firstProject: 'Create my first project',
+
+  level: (level: number) => `Level ${level}`,
+  streakLabel: (days: string) => `Streak: ${days}`,
+  priorities: 'Priorities',
+  left: (count: number) => `${count} left`,
+  allDone: 'All done',
+  noPriority: 'No priority today. Pick one with the + button.',
+  alsoToday: 'Also today',
+  notFinished: 'Not finished',
+  plannedFor: (project: string, date: string) => `${project}, planned for ${date}`,
+  finishNamed: (task: string) => `Finish ${task}`,
+  openResultOf: (task: string) => `Open the result of ${task}`,
+  done: 'Done',
+  withStandard: (project: string, standard: string) => `${project}, standard ${standard}`,
+  withResult: (project: string, name: string, result: string) => `${project}, ${name.toLowerCase()} ${result}`,
+  result: 'Result',
+
+  projects: 'Projects',
+  addProject: 'Add project',
+  until: (date: string) => `Until ${date}`,
+  starts: (date: string) => `Starts ${date}`,
+  late: 'Late',
+  confirmed: 'Result confirmed',
+  deletedProjects: 'Deleted projects',
+  deletedLeft: (date: string) => `Its texts are erased after ${date}`,
+  bringBack: 'Bring back',
+  tasksDone: (done: number, all: number) => `${done} of ${all} tasks done`,
+  finishedWhen: 'Finished when',
+  finishedWhenHelp: 'At 100% the app asks if this is true.',
+  fullQuestion: 'You reached 100%. Is the final result true?',
+  yesTrue: 'Yes, it is true',
+  notYet: 'Not yet, add a task',
+  tasks: 'Tasks',
+  noOpenTasks: 'No open tasks.',
+  addUp: (total: string, missing: string) =>
+    `Your tasks add up to ${total}%. Add ${missing}% more, so the project can reach 100%.`,
+  addTask: 'Add task',
+  finished: 'Finished',
+  finishedResult: (date: string, name: string, result: string, standard: string) =>
+    `${date}, ${name.toLowerCase()} ${result}, standard ${standard}`,
+  projectComplete: (project: string) => `${project} is complete`,
+  projectCompleteText: (result: string, xp: number) => `${result.replace(/\.$/, '')}. You get ${xp} XP.`,
+  backToToday: 'Back to today',
+
+  newProject: 'New project',
+  editProject: 'Edit project',
+  name: 'Name',
+  nameHint: 'Learn to cook',
+  start: 'Start',
+  end: 'End',
+  finishedWhenHint: 'I can cook 10 meals',
+  finishedWhenTip: 'Write a result you can check with yes or no.',
+  buildingColour: 'Building colour',
+  colour: (number: number) => `Colour ${number}`,
+  createProject: 'Create project',
+  saveProject: 'Save project',
+  projectCreated: 'Project created. Add the first task.',
+  projectSaved: 'Project saved',
+  deleteProject: 'Delete project',
+  deleteProjectTitle: (project: string) => `Delete ${project}?`,
+  deleteProjectText: 'You can bring it back for 30 days. You keep your XP and your streak.',
+  yesDelete: 'Yes, delete it',
+  keepIt: 'Keep it',
+  projectDeleted: 'Project deleted',
+
+  newTask: 'New task',
+  editTask: 'Edit task',
+  task: 'Task',
+  taskHint: 'Practice test 1',
+  project: 'Project',
+  howOften: 'How often',
+  once: 'Once',
+  repeat: 'Repeat',
+  daysLabel: 'Days',
+  date: 'Date',
+  progress: 'Progress',
+  contribution: 'Contribution to the project, in %',
+  contributionHabit: 'Contribution of the whole habit, in %',
+  contributionHint: (share: string) => `Equal share: ${share}`,
+  contributionHabitHint: '0, XP only',
+  hasResult: 'Does this task have a result?',
+  no: 'No',
+  yesNumber: 'Yes, a number',
+  whatMeasure: 'What do you measure?',
+  whatMeasureHint: 'Score',
+  myStandard: 'My standard',
+  ifReached: 'If I reach it, in %',
+  priority: 'Priority',
+  normal: 'Normal',
+  top3: 'One of my top 3',
+  saveTask: 'Save task',
+  taskSaved: 'Task saved',
+  deleteTask: 'Delete task',
+  taskDeleted: 'Task deleted',
+  previewOnce: (percent: string, project: string) => `Finishing it adds ${percent}% to ${project}.`,
+  below: (name: string, standard: string) => `${name} below ${standard}`,
+  orHigher: (name: string, standard: string) => `${name} ${standard} or higher`,
+  previewMissing: 'Fill in your standard, and how much a good result adds.',
+  previewNotNumber: 'Write the contribution as a number.',
+  previewHabit: (times: number, end: string, each: string, project: string) =>
+    times === 1
+      ? `1 time until ${end}. It adds ${each}% to ${project}.`
+      : `${times} times until ${end}. Each time adds ${each}% to ${project}.`,
+  previewHabitXp: 'This habit gives XP. It does not change the project %.',
+
+  addTaskText: 'A small step for one project',
+  addProjectText: 'A goal with tasks and a result',
+  yourResult: (name: string) => `Your ${name.toLowerCase()}`,
+  saveResult: 'Save result',
+  notFinishedYet: 'Not finished yet',
+  keepGoing: 'Keep going',
+  seeFinishedProject: 'See the finished project',
+  changeResult: 'Change the result',
+  undoFinish: "Undo, I didn't finish it",
+  undone: 'Undone',
+  from: (percent: string) => `${percent}% to`,
+  resultReached: (standard: string) => `You reached your standard of ${standard}, so this counts more.`,
+  resultBelow: (standard: string, percent: string) => `Your standard is ${standard}. You still get the normal ${percent}%.`,
+  newLevel: 'New level',
+  newLevelText: (level: number) => `Your finished work took you to level ${level}.`,
+  finishNow: 'Finish it now',
+  finishWithResult: 'Finish and add my result',
+  openProject: 'Open project',
+  notToday: 'Not planned for today.',
+  finishingAdds: 'Finishing it adds',
+  eachTimeAdds: 'Each time adds',
+  wholeHabit: 'The whole habit',
+  habitOf: (earned: string, whole: string) => `${earned}% of ${whole}%`,
+  xpToLevel: (inside: number, size: number, next: number) => `${inside} of ${size} XP to level ${next}`,
+  streak: 'Streak',
+  xpTask: 'A finished task',
+  xpStandard: 'A result that reaches your standard',
+  xpProject: 'A confirmed project',
+  xp: (xp: number) => `${xp} XP`,
+  levelHelp: 'One empty day is safe. Two in a row end the streak. XP and levels never go down.',
+
+  backup: 'Backup and storage',
+  backupText: 'Export and restore',
+  dataUsed: 'used by your data. The limit is 5 MB.',
+  megabytes: (value: string) => `${value} MB`,
+  lastExport: 'Last export',
+  never: 'Never',
+  internet: 'Internet',
+  neverUsed: 'Never used',
+  exportNow: 'Export now',
+  restoreFile: 'Restore from a file',
+  backupHelp: 'The export is your only copy if you lose the phone. It is not encrypted, so keep it in a safe place.',
+  exported: 'Exported',
+  exportFailed: 'The file could not be saved. Your data is still safe in the app. Try another place.',
+  badBackup: 'This file is not a backup of this app, or it is damaged. Nothing changed.',
+  newerBackup: 'This backup is from a newer version. Update the app first. Nothing changed.',
+  restoreTitle: 'Restore this backup?',
+  restoreText: 'It replaces everything that is in the app now.',
+  madeOn: 'Made on',
+  restoreNow: 'Replace and restore',
+  exportFirst: 'Export my data first',
+  restored: 'Backup restored',
+  version: (version: string) => `Version ${version}`,
+
+  monthBefore: 'Month before',
+  monthAfter: 'Next month',
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+  yesterday: 'Yesterday',
+  everyDay: 'Every day',
+};
+
+export const problems: Record<Problem, string> = {
+  noName: 'Give the project a name.',
+  endBeforeStart: 'The end must be after the start.',
+  noFinishedWhen: 'Write the result that finishes it.',
+  noTitle: 'Write what the task is.',
+  noProject: 'Choose a project.',
+  badContribution: 'The contribution must be a number from 0 to 100.',
+  noDays: 'Choose at least one day.',
+  pastDate: 'Choose today or a later date.',
+  tooManyPriorities: 'That day already has 3 priorities. Choose Normal or another day.',
+  badStandard: 'Write your standard as a number.',
+  badReached: 'Write how much a good result adds, from 0 to 100.',
+  badResult: 'Write your result as a number.',
+};
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+export const weekdayName = (day: Weekday) => WEEKDAYS[day].slice(0, 3);
+export const monthName = (month: number, year: number) => `${MONTHS[month - 1]} ${year}`;
+
+/** Such as "Wednesday, 5 May" on two lines. */
+export const longDate = (day: Day) => `${WEEKDAYS[weekday(day)]},\n${parts(day).date} ${MONTHS[parts(day).month - 1]}`;
+
+export function fullDate(day: Day) {
+  const { year, month, date } = parts(day);
+  return `${date} ${MONTHS[month - 1].slice(0, 3)} ${year}`;
+}
+
+/** Such as "5 May", and "5 May 2028" when it is not in the year of [today]. */
+export const shortDate = (day: Day, today: Day) =>
+  parts(day).year === parts(today).year ? fullDate(day).slice(0, -5) : fullDate(day);
+
+export function nearDate(day: Day, today: Day) {
+  if (day === today) return words.today;
+  if (day === today + 1) return words.tomorrow;
+  if (day === today - 1) return words.yesterday;
+  return shortDate(day, today);
+}
+
+export const repeatText = (days: readonly Weekday[]) =>
+  days.length === 7 ? words.everyDay : WEEK.filter((it) => days.includes(it)).map(weekdayName).join(', ');

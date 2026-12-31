@@ -1,0 +1,54 @@
+import { StyleSheet, View } from 'react-native';
+import { FULL, plainNumber } from '../core/percent';
+import { openBackup, saveBackup } from '../data/files';
+import { type Desk, useData, useDesk } from './desk';
+import { Page } from './forms';
+import { Button, Dim, ProgressBar, ValueRow, Words } from './parts';
+import { nearDate, words } from './words';
+
+const LIMIT_MB = 5;
+
+export function BackupScreen() {
+  const { day, lastBackup } = useData();
+  const desk = useDesk();
+  const used = desk.store.bytes() / 1_000_000;
+  const restore = async () => {
+    const read = await openBackup();
+    if (!read) return;
+    if (read.problem) desk.say(read.problem === 'newer' ? words.newerBackup : words.badBackup);
+    else desk.open({ kind: 'restore', backup: read.backup });
+  };
+  return (
+    <Page title={words.backup}>
+      <Words kind="huge" style={styles.size}>
+        {words.megabytes(plainNumber(Math.max(0.1, used)))}
+      </Words>
+      <Dim>{words.dataUsed}</Dim>
+      <View style={styles.bar}>
+        <ProgressBar value={Math.min(FULL, Math.max(FULL / 100, Math.round((used / LIMIT_MB) * FULL)))} />
+      </View>
+      <ValueRow first name={words.lastExport} value={lastBackup === null ? words.never : nearDate(lastBackup, day)} />
+      <ValueRow name={words.internet} value={words.neverUsed} />
+      <Button text={words.exportNow} onPress={() => exportAll(desk)} style={styles.export} />
+      <Button text={words.restoreFile} kind="second" onPress={restore} style={styles.restore} />
+      <Dim kind="small" style={styles.help}>
+        {words.backupHelp}
+      </Dim>
+    </Page>
+  );
+}
+
+export async function exportAll({ store, say }: Desk) {
+  const worked = await saveBackup(store.export(), store.data.day);
+  if (worked === null) return;
+  if (worked) store.exported();
+  say(worked ? words.exported : words.exportFailed);
+}
+
+const styles = StyleSheet.create({
+  size: { marginTop: 10 },
+  bar: { marginVertical: 12 },
+  export: { marginTop: 14 },
+  restore: { marginTop: 10 },
+  help: { marginTop: 14 },
+});

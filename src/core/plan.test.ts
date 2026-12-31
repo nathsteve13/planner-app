@@ -1,0 +1,135 @@
+import { countDays, dayOf, type Weekday, WEEK } from './day';
+import { FULL, percentText } from './percent';
+import { isDone, levelOf, newProject, newTask, Plan, type Project, type Task } from './plan';
+
+const day = dayOf(2027, 5, 5); // a Wednesday
+const exam = newProject({ id: 1, name: 'Spanish exam', start: day, end: day + 100, finishedWhen: 'I pass' });
+const exercise = (id: number, standard: number | null = 7) =>
+  newTask({ id, projectId: 1, title: `Practice exam ${id}`, date: day, standard, reached: standard === null ? null : 50_000 });
+const four = [1, 2, 3, 4].map((id) => exercise(id));
+
+const plan = (tasks: Task[], project: Project = exam) => new Plan([project], tasks);
+const withRow = (tasks: Task[], row: Task) => [...tasks.filter((it) => it.id !== row.id), row];
+const byId = (tasks: Task[], id: number) => tasks.find((it) => it.id === id)!;
+const progress = (tasks: Task[]) => percentText(plan(tasks).progress(1));
+
+test('4 tasks without a contribution give 25 percent each', () => {
+  expect(four.map((it) => percentText(plan(four).contribution(it)))).toEqual(['25', '25', '25', '25']);
+});
+
+test('a result above the standard gives 50 percent and the others keep 25', () => {
+  const after = plan(withRow(four, plan(four).finish(four[0], day, 8.5)));
+  expect(percentText(after.progress(1))).toBe('50');
+  expect(percentText(after.contribution(four[1]))).toBe('25');
+  expect(after.xp).toBe(40);
+});
+
+test('a result at the standard counts as reached', () => {
+  expect(plan(four).finish(four[0], day, 7).earned).toBe(50_000);
+});
+
+test('a result below the standard gives the normal 25 percent', () => {
+  const after = plan(withRow(four, plan(four).finish(four[0], day, 6.5)));
+  expect(percentText(after.progress(1))).toBe('25');
+  expect(after.xp).toBe(20);
+});
+
+test('adding a task never lowers the project', () => {
+  const tasks = [...withRow(four, plan(four).finish(four[0], day, 6)), exercise(5), exercise(6)];
+  expect(progress(tasks)).toBe('25');
+  expect(percentText(plan(tasks).contribution(byId(tasks, 2)))).toBe('15');
+});
+
+test('3 equal tasks reach exactly 100 percent', () => {
+  let tasks = [1, 2, 3].map((id) => exercise(id, null));
+  for (const id of [1, 2, 3]) tasks = withRow(tasks, plan(tasks).finish(byId(tasks, id), day));
+  expect(plan(tasks).progress(1)).toBe(FULL);
+  expect(plan(tasks).isFull(1)).toBe(true);
+});
+
+test('a project stops at 100 percent', () => {
+  let tasks = four;
+  for (const id of [1, 2, 3]) tasks = withRow(tasks, plan(tasks).finish(byId(tasks, id), day, 9));
+  expect(progress(tasks)).toBe('100');
+});
+
+test('a habit divides one percentage over all its planned days and ends exactly on it', () => {
+  const habit = newTask({ id: 9, projectId: 1, title: 'Easy run', contribution: 40_000, repeat: WEEK, plannedTimes: 81 });
+  let rows = [habit];
+  for (let i = 0; i < 81; i++) rows = [...rows, { ...plan(rows).finish(habit, day + i), id: 100 + i }];
+  expect(percentText(plan([habit]).contribution(habit))).toBe('0.5');
+  expect(plan(rows).progress(1)).toBe(40_000);
+});
+
+test('a habit with 0 percent gives only XP', () => {
+  const habit = newTask({ id: 9, projectId: 1, title: 'Words', contribution: 0, repeat: [2], plannedTimes: 10 });
+  const after = plan([habit, { ...plan([habit]).finish(habit, day), id: 10 }]);
+  expect(after.progress(1)).toBe(0);
+  expect(after.xp).toBe(20);
+});
+
+test('a habit appears on its days and can be finished once a day', () => {
+  const habit = newTask({ id: 9, projectId: 1, title: 'Words', repeat: [2, 4] });
+  const before = plan([habit]);
+  expect(before.today(day)).toEqual([habit]);
+  expect(before.today(day + 1)).toEqual([]);
+  expect(before.today(day - 7)).toEqual([]); // the project has not started
+  const after = plan([habit, { ...before.finish(habit, day), id: 10 }]);
+  expect(after.doneRow(habit, day)?.id).toBe(10);
+  expect(after.doneRow(habit, day + 2)).toBeUndefined();
+  expect(after.tasks(1)).toEqual([habit]);
+});
+
+test('an open task stays on its own day', () => {
+  expect(plan(four).today(day + 1)).toEqual([]);
+  expect(plan(four).notFinished(day + 1)).toHaveLength(4);
+});
+
+test('a confirmed project gives 100 XP', () => {
+  expect(plan([], { ...exam, confirmedOn: day }).xp).toBe(100);
+});
+
+test('deleting never takes XP away', () => {
+  const tasks = withRow(four, plan(four).finish(four[0], day, 8.5));
+  expect(plan(tasks, { ...exam, deletedOn: day }).xp).toBe(40);
+  const without = plan(tasks.map((it) => ({ ...it, deletedOn: day })));
+  expect(without.xp).toBe(40);
+  expect(without.progress(1)).toBe(0);
+});
+
+test('a deleted project can come back for 30 days and then loses its texts', () => {
+  const deleted = plan(four, { ...exam, deletedOn: day });
+  expect(deleted.deletedProjects).toHaveLength(1);
+  expect(deleted.projects).toHaveLength(0);
+  expect(deleted.toErase(day + 30).projects).toHaveLength(0);
+  const { projects, tasks } = deleted.toErase(day + 31);
+  expect(projects.map((it) => it.name)).toEqual(['']);
+  expect(tasks.map((it) => it.title)).toEqual(['', '', '', '']);
+  expect(new Plan(projects, tasks).deletedProjects).toHaveLength(0);
+});
+
+test('levels need 100 XP and then 200 XP more', () => {
+  expect([0, 99, 100, 299, 300].map(levelOf)).toEqual([1, 1, 2, 2, 3]);
+});
+
+test('one zero day keeps the streak and two end it', () => {
+  const streak = (...daysAgo: number[]) =>
+    plan(daysAgo.map((it) => newTask({ id: it + 1, projectId: 1, title: '', doneOn: day - it }))).streak(day);
+  expect(streak(0, 1, 2)).toBe(3);
+  expect(streak(0, 2, 4)).toBe(3);
+  expect(streak(2, 3)).toBe(2); // yesterday was empty, and today is not over
+  expect(streak(3, 4)).toBe(0); // two zero days
+  expect(streak(0, 3)).toBe(1);
+});
+
+test('days of a habit are counted with both ends', () => {
+  const week: Weekday[] = [0, 2];
+  expect([day, day + 12, day + 14, day - 1].map((to) => countDays(week, day, to))).toEqual([1, 4, 5, 0]);
+});
+
+test('the top 3 come first', () => {
+  const tasks = [exercise(1), { ...exercise(2), priority: true }];
+  expect(plan(tasks).today(day).map((it) => it.id)).toEqual([2, 1]);
+  expect(plan(tasks).isDue(tasks[0], day + 1)).toBe(false);
+  expect(tasks.some(isDone)).toBe(false);
+});

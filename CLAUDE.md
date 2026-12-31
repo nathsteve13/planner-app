@@ -1,6 +1,6 @@
 # Planner app
 
-An offline Android planner that works like a game. Kotlin, Jetpack Compose, minimum Android 10.
+An offline planner that works like a game. React Native with Expo and TypeScript, for Android 10 and newer. The same code will become the iPhone app later.
 
 - Product rules: `docs/rules.md`. Follow them exactly.
 - Design: `design/planner-design.html` is the agreed design. Colours and sizes are in `design/source/style.css`. Use the `match-the-design` skill for every new screen.
@@ -8,21 +8,26 @@ An offline Android planner that works like a game. Kotlin, Jetpack Compose, mini
 
 ## Commands
 
-- `./gradlew test lintDebug assembleTrial` runs all checks and builds the test app.
-- `scripts/check-apk.sh app/build/outputs/apk/trial/app-trial.apk` checks size and permissions.
+- `npm run check` runs the type check, lint and all tests.
+- `npm run pictures` saves a picture of every screen in `build/screens`.
+- `npm run android` builds the test app in `android/app/build/outputs/apk/release`, one file for each kind of processor. The 32-bit file (`armeabi-v7a`) is the smallest and also works on most 64-bit phones.
+- `scripts/check-apk.sh <apk>` checks size and permissions.
 
 ## Rules for the code
 
 - Never add the INTERNET permission or a library that needs it.
-- Rules of the game go in `core`, with a test for each example in `docs/rules.md`. `core` has no Android code.
-- All text for the user is in `strings.xml`, in simple English.
-- Add a library only if Android or Compose cannot do the job. Say what it costs in KB.
+- Rules of the game go in `src/core`, with a test for each example in `docs/rules.md`. `src/core` imports nothing from React or Expo.
+- Only `src/data` talks to the database and to files.
+- All text for the user is in `src/ui/words.ts`, in simple English.
+- Use what works on Android and on iPhone. If only one of them can do something, say so in the pull request.
+- Add a library only if React Native, Expo or what is already here cannot do the job. Say what it costs in KB.
+- Never change `android/` or `ios/` by hand. Expo makes them from `app.config.ts` and `plugins/`.
 - Write a test for each user action, not for each function.
 
 ## Never commit
 
 - Anyone's real plan, notes, backups or personal details. Use invented examples. Git keeps old versions, and this repository will become public.
-- The real signing key. `app/test-key.jks` is a public key for the test app only.
+- The real signing key. `plugins/test-key.jks` is a public key for the test app only.
 
 ## Pull requests
 

@@ -7,7 +7,7 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 1. An animation shows where something came from, or what changed. It is never only decoration.
 2. The user never waits. A tap during an animation works at once, and the data is saved before the animation starts.
 3. Moving to another screen takes at most 0.4 seconds. A reward may take longer, because the user can close it at any time.
-4. When Android's *Remove animations* is on, nothing moves and everything shows its final state.
+4. When the phone asks for less motion (*Remove animations* on Android, *Reduce Motion* on iPhone), nothing moves and everything shows its final state.
 5. A new action is not finished until it has a row in this table.
 
 ## Every action
