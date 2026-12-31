@@ -109,6 +109,11 @@ async function main() {
   for (const colorScheme of ['light', 'dark']) {
     await way(`${colorScheme}-`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
       await picture('today');
+      await tap('Pick for tomorrow');
+      await icon('Practice test 3');
+      await icon('Book a hotel');
+      await picture('pick');
+      await tap('Ready');
       await tap('Practice test 1');
       await picture('task');
       await tap('Finish and add my result');
@@ -134,9 +139,9 @@ async function main() {
       await picture('add');
       await tap('A small step for one project');
       await picture('task-form');
-      await icon('Date, 5 May 2027');
+      await icon('Due date, 14 Jun 2027');
       await picture('calendar');
-      await icon('5 May 2027');
+      await icon('14 Jun 2027');
       await tap('Yes, a number');
       await page.getByText('Save task').scrollIntoViewIfNeeded();
       await tap('Save task');
@@ -151,6 +156,10 @@ async function main() {
     const enlarge = () => page.evaluate(largeText);
     await enlarge();
     await picture('today');
+    await tap('Pick for tomorrow');
+    await enlarge();
+    await picture('pick');
+    await icon('Back');
     await icon('Finish Practice test 1');
     await enlarge();
     await picture('result');

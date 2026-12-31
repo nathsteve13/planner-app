@@ -11,7 +11,8 @@ export interface Backup {
 export type ReadBackup = { backup: Backup; problem?: undefined } | { problem: 'bad' | 'newer' };
 
 const APP = 'planner';
-const FORMAT = 1;
+/** In format 1, the day of an open task was its due date. Nobody had picked it. */
+const FORMAT = 2;
 
 export const dayCode = (day: Day): string => {
   const { year, month, date } = parts(day);
@@ -27,9 +28,10 @@ export function readBackup(text: string): ReadBackup {
   try {
     const file = record(JSON.parse(text));
     if (file.app !== APP) return { problem: 'bad' };
-    if (whole(file.format) > FORMAT) return { problem: 'newer' };
+    const format = whole(file.format, 1);
+    if (format > FORMAT) return { problem: 'newer' };
     const projects = list(file.projects).map(readProject);
-    const tasks = list(file.tasks).map(readTask);
+    const tasks = list(file.tasks).map((it) => (format === 1 ? fromFormat1(readTask(it)) : readTask(it)));
     const projectIds = new Set(projects.map((it) => it.id));
     const taskIds = new Set(tasks.map((it) => it.id));
     const fits =
@@ -68,10 +70,11 @@ function readTask(value: unknown): TaskRow {
     project_id: whole(row.project_id, 1),
     title: words(row.title),
     contribution: orNull(row.contribution, percent),
+    due_day: orNull(row.due_day, day),
     day: orNull(row.day, day),
     repeat: whole(row.repeat, 0, 127),
     planned_times: whole(row.planned_times),
-    priority: whole(row.priority, 0, 1),
+    priority: whole(row.priority, 0, 2),
     habit_id: orNull(row.habit_id, (it) => whole(it, 1)),
     result_name: orNull(row.result_name, words),
     standard: orNull(row.standard, number),
@@ -84,6 +87,9 @@ function readTask(value: unknown): TaskRow {
     details: orNull(row.details, words),
   };
 }
+
+const fromFormat1 = (task: TaskRow): TaskRow =>
+  task.habit_id === null ? { ...task, due_day: task.day, day: task.done_on === null ? null : task.day } : task;
 
 function fail(): never {
   throw new Error('This is not a backup of this app.');

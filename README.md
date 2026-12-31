@@ -2,7 +2,7 @@
 
 A free planner for Android, and later for iPhone, that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
 
-**Status:** step 1 of 7. You can plan projects, tasks and habits, finish them with a result, and export or restore everything. A home screen widget shows the tasks of today.
+**Status:** step 1 of 7. You can plan projects, tasks and habits, finish them with a result, and export or restore everything. You pick the tasks for tomorrow from one list, and a home screen widget shows the tasks of today.
 
 ## Try the design
 

@@ -1,13 +1,13 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Day, Weekday } from '../core/day';
 import { WEEK } from '../core/day';
-import type { Project, Task } from '../core/plan';
+import { type Project, type Task, TIERS } from '../core/plan';
 
 /**
  * Each step brings the database one version further. Never change a step that people already have:
  * add a new one, so the data of an older app still opens.
  */
-const STEPS = [
+export const STEPS = [
   `CREATE TABLE projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     type TEXT NOT NULL,
@@ -41,6 +41,10 @@ const STEPS = [
     details TEXT
   );
   CREATE TABLE settings (name TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
+  // Before this step, the day of a task was both its due date and the day to do it. Now the user picks that day.
+  `ALTER TABLE tasks ADD COLUMN due_day INTEGER;
+  UPDATE tasks SET due_day = day WHERE repeat = 0 AND habit_id IS NULL;
+  UPDATE tasks SET day = NULL WHERE done_on IS NULL;`,
 ];
 
 export class NewerDatabase extends Error {}
@@ -78,10 +82,13 @@ export interface TaskRow {
   project_id: number;
   title: string;
   contribution: number | null;
+  due_day: Day | null;
+  /** The day that the user picked to do it. */
   day: Day | null;
   /** One bit for each weekday. Monday is 1. */
   repeat: number;
   planned_times: number;
+  /** 1 is must, 0 is should and 2 is could. The first version had only 0 and 1. */
   priority: number;
   habit_id: number | null;
   result_name: string | null;
@@ -119,15 +126,19 @@ export const fromProject = (it: Project): Omit<ProjectRow, 'details'> => ({
   deleted_on: it.deletedOn,
 });
 
+/** The saved number of each tier. */
+const PRIORITIES = [1, 0, 2];
+
 export const toTask = (row: TaskRow): Task => ({
   id: row.id,
   projectId: row.project_id,
   title: row.title,
   contribution: row.contribution,
-  date: row.day,
+  due: row.due_day,
+  pickedFor: row.day,
   repeat: WEEK.filter((it) => row.repeat & (1 << it)),
   plannedTimes: row.planned_times,
-  priority: row.priority === 1,
+  tier: TIERS[PRIORITIES.indexOf(row.priority)] ?? 1,
   habitId: row.habit_id,
   resultName: row.result_name,
   standard: row.standard,
@@ -144,10 +155,11 @@ export const fromTask = (it: Task): Omit<TaskRow, 'details'> => ({
   project_id: it.projectId,
   title: it.title,
   contribution: it.contribution,
-  day: it.date,
+  due_day: it.due,
+  day: it.pickedFor,
   repeat: it.repeat.reduce((bits: number, day: Weekday) => bits | (1 << day), 0),
   planned_times: it.plannedTimes,
-  priority: it.priority ? 1 : 0,
+  priority: PRIORITIES[it.tier],
   habit_id: it.habitId,
   result_name: it.resultName,
   standard: it.standard,

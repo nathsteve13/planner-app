@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { LayoutAnimationConfig, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { Day } from '../core/day';
 import type { Data } from '../data/store';
 import { DataContext, useData } from './desk';
 import { smooth } from './motion';
@@ -16,6 +17,7 @@ export const TABS: Tab[] = ['today', 'milestones', 'evaluate', 'gym'];
 export type Place =
   | { screen: Tab | 'backup' }
   | { screen: 'project'; id: number }
+  | { screen: 'pick'; day: Day }
   | { screen: 'projectForm'; id: number }
   | { screen: 'taskForm'; id: number; projectId: number };
 

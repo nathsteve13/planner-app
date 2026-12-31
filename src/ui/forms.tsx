@@ -3,13 +3,15 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WEEK } from '../core/day';
 import {
-  type Checked, checkProject, checkTask, draftContribution, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
+  type Checked, checkProject, checkTask, draftContribution, dueOf, newTaskDraft, plannedTimesOf, type Problem, projectDraft, type TaskDraft, taskDraft,
 } from '../core/drafts';
 import { parseNumber, parsePercent, percentText, plainNumber } from '../core/percent';
+import { TIERS } from '../core/plan';
 import { DateField } from './date-field';
 import { useData, useDesk } from './desk';
 import { Press } from './motion';
 import { Button, Card, Chips, Choice, Dim, Field, IconButton, Label, Mistake, Part, ValueRow, Words } from './parts';
+import { WhenChoice } from './pick-screen';
 import { EDGE, PROJECT_COLOURS, useColours } from './theme';
 import { shortDate, weekdayName, words } from './words';
 
@@ -112,12 +114,14 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
   const [draft, setDraft] = useState(() => {
     if (old) return taskDraft(old, day);
     const first = choices.find((it) => it.start <= day) ?? choices[0];
-    return newTaskDraft({ projectId: projectId || (first?.id ?? 0), date: day });
+    return newTaskDraft({ projectId: projectId || (first?.id ?? 0) });
   });
   const set = (change: Partial<TaskDraft>) => setDraft((now) => ({ ...now, ...change }));
   const { check, mistake } = useTries();
   const once = !draft.repeats;
   const share = plan.equalShare(draft.projectId, id);
+  const project = plan.project(draft.projectId);
+  const due = project ? dueOf(draft, project, day) : day;
   const save = () =>
     check(checkTask(draft, plan, day), (task) => {
       store.saveTask(task);
@@ -140,7 +144,11 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
         </>
       )}
       <Part show={once}>
-        <DateField label={words.date} value={draft.date} onChange={(date) => set({ date })} />
+        <DateField label={words.dueDate} value={due} onChange={(it) => set({ due: it })} />
+        <Label>{words.importance}</Label>
+        <Choice options={words.tiers} selected={draft.tier} onSelect={(index) => set({ tier: TIERS[index] })} />
+        <Label>{words.doIt}</Label>
+        <WhenChoice pickedFor={draft.pickedFor} onChange={(pickedFor) => set({ pickedFor })} />
       </Part>
       <Part show={!once}>
         <Label>{words.daysLabel}</Label>
@@ -180,10 +188,6 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
       </Part>
       <Part>
         <Preview draft={draft} />
-      </Part>
-      <Part show={once}>
-        <Label>{words.priority}</Label>
-        <Choice options={[words.normal, words.top3]} selected={draft.priority ? 1 : 0} onSelect={(index) => set({ priority: index === 1 })} />
       </Part>
       {mistake}
       <Part>

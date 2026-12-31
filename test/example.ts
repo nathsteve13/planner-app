@@ -1,12 +1,12 @@
 import { dayOf, WEEK } from '../src/core/day';
-import { newProject, newTask } from '../src/core/plan';
+import { newProject, newTask, type Task } from '../src/core/plan';
 import type { Store } from '../src/data/store';
 
 // Invented examples. The day is Wednesday, 5 May 2027.
 export const TODAY = dayOf(2027, 5, 5);
 export const EVENING = new Date(2027, 4, 5, 20);
 
-/** A project with four practice tests of 25% each. The first two have the standard 7 and give 50% if it is reached. */
+/** A project with four practice tests of 25% each. The first one is a must and picked for today. The first two have the standard 7 and give 50% if it is reached. */
 export function saveLanguageCourse(store: Store): number {
   const project = store.saveProject(
     newProject({ name: 'Language course', colour: 1, start: TODAY - 20, end: TODAY + 40, finishedWhen: 'I pass the final test' }),
@@ -16,8 +16,9 @@ export function saveLanguageCourse(store: Store): number {
       newTask({
         projectId: project,
         title: `Practice test ${number}`,
-        date: TODAY + number - 1,
-        priority: number === 1,
+        due: TODAY + 9 * number - 8,
+        pickedFor: number === 1 ? TODAY : null,
+        tier: number === 1 ? 0 : 1,
         ...(number <= 2 && { resultName: 'Score', standard: 7, reached: 50_000 }),
       }),
     );
@@ -27,3 +28,14 @@ export function saveLanguageCourse(store: Store): number {
 
 export const saveHabit = (store: Store, projectId: number): number =>
   store.saveTask(newTask({ projectId, title: 'Learn 10 words', repeat: WEEK }));
+
+/** A second project, whose tasks nobody has picked. One is due soon, and one was not finished yesterday. */
+export function saveTrip(store: Store) {
+  const projectId = store.saveProject(
+    newProject({ name: 'Trip to Japan', colour: 4, start: TODAY - 5, end: TODAY + 60, finishedWhen: 'I am in Tokyo' }),
+  );
+  const add = (title: string, change: Partial<Task>) => store.saveTask(newTask({ projectId, title, ...change }));
+  add('Renew my passport', { tier: 0, due: TODAY + 2 });
+  add('Book a hotel', { due: TODAY + 20, pickedFor: TODAY - 1 });
+  add('Buy a travel book', { tier: 2, due: TODAY + 50 });
+}

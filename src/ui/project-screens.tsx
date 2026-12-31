@@ -9,7 +9,7 @@ import { Button, Card, ColourDot, Dim, IconButton, ListRow, ProgressBar, Words }
 import { doneSheet } from './sheets';
 import { EDGE, projectColour, type, useColours } from './theme';
 import { Empty, gainText, Sky } from './today-screen';
-import { nearDate, repeatText, shortDate, words } from './words';
+import { dueText, inLine, repeatText, shortDate, words } from './words';
 
 /** The Milestones tab. Until milestones arrive in step 2, it lists the projects. */
 export function ProjectsScreen() {
@@ -200,9 +200,14 @@ function Goal({ project, onNewTask }: { project: Project; onNewTask: () => void 
 function OpenTask({ task }: { task: Task }) {
   const { plan, day } = useData();
   const { open } = useDesk();
-  const { date } = task;
-  const when = isHabit(task) ? repeatText(task.repeat) : date === null ? '' : date < day ? words.notFinished : nearDate(date, day);
+  const when = isHabit(task) ? repeatText(task.repeat) : stateOfTask(task, day);
   return <ListRow title={task.title} subtitle={when} end={gainText(plan, task)} onPress={() => open({ kind: 'task', taskId: task.id })} />;
+}
+
+/** Such as "Must, due 14 May, picked for tomorrow". */
+function stateOfTask({ tier, due, pickedFor }: Task, day: number): string {
+  const picked = pickedFor !== null && pickedFor >= day ? [words.alreadyFor(inLine(pickedFor, day))] : [];
+  return [words.tiers[tier], dueText(due, day), ...picked].join(', ');
 }
 
 function FinishedTask({ task }: { task: Task }) {

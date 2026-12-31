@@ -5,7 +5,7 @@ import { isDone, levelOf, newProject, newTask, Plan, type Project, type Task } f
 const day = dayOf(2027, 5, 5); // a Wednesday
 const exam = newProject({ id: 1, name: 'Spanish exam', start: day, end: day + 100, finishedWhen: 'I pass' });
 const exercise = (id: number, standard: number | null = 7) =>
-  newTask({ id, projectId: 1, title: `Practice exam ${id}`, date: day, standard, reached: standard === null ? null : 50_000 });
+  newTask({ id, projectId: 1, title: `Practice exam ${id}`, pickedFor: day, standard, reached: standard === null ? null : 50_000 });
 const four = [1, 2, 3, 4].map((id) => exercise(id));
 
 const plan = (tasks: Task[], project: Project = exam) => new Plan([project], tasks);
@@ -80,9 +80,38 @@ test('a habit appears on its days and can be finished once a day', () => {
   expect(after.tasks(1)).toEqual([habit]);
 });
 
-test('an open task stays on its own day', () => {
-  expect(plan(four).today(day + 1)).toEqual([]);
-  expect(plan(four).notFinished(day + 1)).toHaveLength(4);
+describe('picking tasks', () => {
+  const task = (id: number, change: Partial<Task>) => newTask({ id, projectId: 1, title: `T${id}`, ...change });
+  const ids = (tasks: Task[]) => tasks.map((it) => it.id);
+
+  test('a due date never puts a task on a day', () => {
+    expect(plan([task(1, { due: day })]).today(day)).toEqual([]);
+    expect(plan([task(1, { due: day + 9, pickedFor: day })]).today(day)).toHaveLength(1);
+  });
+
+  test('the list starts with Must, and then the earliest due date', () => {
+    const tasks = [task(1, { tier: 2, due: day }), task(2, { due: day + 5 }), task(3, { due: day + 2 }), task(4, {}), task(5, { tier: 0, due: day + 90 })];
+    expect(ids(plan(tasks).toPick())).toEqual([5, 3, 2, 4, 1]);
+  });
+
+  test('the list has no habits, no finished tasks and nothing from a confirmed project', () => {
+    const tasks = [task(1, { repeat: WEEK }), task(2, { doneOn: day }), task(3, {})];
+    expect(ids(plan(tasks).toPick())).toEqual([3]);
+    expect(plan(tasks, { ...exam, confirmedOn: day }).toPick()).toEqual([]);
+  });
+
+  test('a picked task that is not finished is back in the list the next day', () => {
+    const tasks = [task(1, { pickedFor: day, due: day + 30 })];
+    expect(plan(tasks).forgotten(day).notFinished).toEqual([]);
+    expect(plan(tasks).today(day + 1)).toEqual([]);
+    expect(ids(plan(tasks).toPick())).toEqual([1]);
+    expect(ids(plan(tasks).forgotten(day + 1).notFinished)).toEqual([1]);
+  });
+
+  test('a task that is due in 2 days gives a warning until it is picked', () => {
+    const tasks = [task(1, { due: day + 2 }), task(2, { due: day + 3 }), task(3, { due: day + 2, pickedFor: day + 1 }), task(4, { due: day - 1 })];
+    expect(ids(plan(tasks).forgotten(day).dueSoon)).toEqual([4, 1]);
+  });
 });
 
 test('a confirmed project gives 100 XP', () => {
@@ -127,8 +156,8 @@ test('days of a habit are counted with both ends', () => {
   expect([day, day + 12, day + 14, day - 1].map((to) => countDays(week, day, to))).toEqual([1, 4, 5, 0]);
 });
 
-test('the top 3 come first', () => {
-  const tasks = [exercise(1), { ...exercise(2), priority: true }];
+test('the most important tasks of a day come first', () => {
+  const tasks = [exercise(1), { ...exercise(2), tier: 0 as const }];
   expect(plan(tasks).today(day).map((it) => it.id)).toEqual([2, 1]);
   expect(plan(tasks).isDue(tasks[0], day + 1)).toBe(false);
   expect(tasks.some(isDone)).toBe(false);
