@@ -1,3 +1,4 @@
+import { newGuide, writeGuide } from '../src/core/guide';
 import { type Day, dayOf, WEEK } from '../src/core/day';
 import { EXAMPLE_DAYS, KG, type OpenSession } from '../src/core/gym';
 import { newNote, type Note } from '../src/core/notes';
@@ -26,6 +27,14 @@ export function saveLanguageCourse(store: Store): number {
     );
   }
   return project;
+}
+
+/** What the first practice test explains. */
+export function saveGuide(store: Store) {
+  const task = store.data.plan.tasks(store.data.plan.projects[0].id).find((it) => it.title === 'Practice test 1')!;
+  const guide = newGuide('Use the [first test](https://example.org/test), without a dictionary.', ['I finished in 60 minutes', 'I read every mistake again']);
+  store.saveTask({ ...task, details: writeGuide(guide) });
+  store.tickStep(task.id, 0);
 }
 
 export const saveHabit = (store: Store, projectId: number): number =>

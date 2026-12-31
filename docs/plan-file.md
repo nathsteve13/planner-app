@@ -17,7 +17,8 @@
       "end": "2027-09-02",
       "finished_when": "I pass the B1 exam",
       "tasks": [
-        { "title": "Practice test 1", "due": "2027-05-19", "tier": "must", "contribution": 25, "result": "Score", "standard": 60, "if_reached": 50 },
+        { "title": "Practice test 1", "due": "2027-05-19", "tier": "must", "contribution": 25, "result": "Score", "standard": 60, "if_reached": 50,
+          "about": "Use the [first test](https://example.org), without a dictionary.", "done_when": ["I finished in 60 minutes", "I read every mistake again"] },
         { "title": "Learn 10 words", "repeat": "daily", "contribution": 0 },
         { "title": "Talk with a friend", "times_a_week": 2 }
       ]
@@ -45,6 +46,8 @@
 | `tier` | `"must"`, `"should"` or `"could"`. Without it, `"should"`. |
 | `contribution` | What a task adds to its project, in %. Without it, tasks divide the rest equally. |
 | `result`, `standard`, `if_reached` | A number that you enter when you finish, the number you want to reach, and the % that it then adds. |
+| `about` | What to read or do. A link is `https://…` or `[name](https://…)`, and opens in the browser. |
+| `done_when` | A list of boxes that the user ticks inside the task. |
 | `repeat` | `"daily"`, or a list of days such as `["monday", "friday"]`. |
 | `times_a_week` | A habit without fixed days, 1 to 7. |
 | `main`, `helping` | Only for an exercise that the app does not know: lists of `chest`, `shoulders`, `biceps`, `triceps`, `forearms`, `abs`, `traps`, `upperBack`, `lowerBack`, `glutes`, `quads`, `hamstrings` and `calves`. |

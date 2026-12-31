@@ -37,6 +37,7 @@ test('each mistake says where it is', () => {
   expect(task({ title: 'B', repeat: ['someday'] })).toMatchObject({ what: 'repeat' });
   expect(task({ title: 'B', times_a_week: 9 })).toMatchObject({ what: 'times' });
   expect(task({ title: 'B', tier: 'maybe' })).toMatchObject({ what: 'tier' });
+  expect(task({ title: 'B', done_when: [1] })).toMatchObject({ what: 'texts', field: 'done_when' });
   const gym = (it: object) => mistake({ projects: [{ type: 'gym', days: [{ exercises: [it] }] }] });
   expect(gym({ name: 'Squat', sets: 0, reps: 8 })).toMatchObject({ what: 'number', where: { day: 1, exercise: 1 } });
   expect(gym({ name: 'Rope climb', sets: 3, reps: 8, main: 'wings' })).toMatchObject({ what: 'muscle' });

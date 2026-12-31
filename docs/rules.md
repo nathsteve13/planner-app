@@ -21,6 +21,7 @@ These rules were agreed before the first code. Change them only when the owner d
 - A project can belong to one **milestone** and has a share of it, in %. Projects without a share divide the rest equally. Milestone % is each project's % × its share, added together. Example: 50% of a project with a share of 40%, and 100% of one with a share of 60%, give 80%.
 - The time line shows every milestone and project as a bar from its start to its end. The dark part is its progress.
 - A late project keeps everything. The user gives it 2 more weeks, closes it without a result, or says that the result is already true. A closed project can be opened again.
+- A task can explain itself: a text with links, and boxes under *Done when*. The boxes help the user to be honest. They change no XP and no %, and they never block *Finish*. The import keeps the ticks of boxes with the same text.
 - XP: 20 for a task, 40 when its result reaches the standard, 100 for a confirmed project. XP never goes down, except when the user undoes something.
 
 ## Day and mood

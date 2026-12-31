@@ -2,13 +2,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, type AppStateStatus, BackHandler, Linking, PermissionsAndroid } from 'react-native';
 import { requestPinWidget } from 'react-native-android-widget';
 import { testDatabase } from '../../test/database';
-import { EVENING, saveGym, saveGymHistory, saveHabit, saveLanguageCourse, TODAY } from '../../test/example';
+import { EVENING, saveGym, saveGymHistory, saveHabit, saveGuide, saveLanguageCourse, TODAY } from '../../test/example';
 import { WEEK } from '../core/day';
 import { EXAMPLE_DAYS } from '../core/gym';
 import { newNote } from '../core/notes';
 import { newMilestone, newProject, newTask } from '../core/plan';
 import { openText, saveBackup } from '../data/files';
 import { Store } from '../data/store';
+import { readGuide } from '../core/guide';
 import { showNow } from '../../modules/reminders';
 import { App } from './app';
 
@@ -437,6 +438,33 @@ describe('moods', () => {
     await tap('Not in the mood');
     await tapIcon('Finish Gym');
     expect(store.data.session?.exercises.map((it) => it.sets.length)).toEqual([2, 2]);
+  });
+});
+
+describe('what a task explains', () => {
+  test('tick a box and open a link', async () => {
+    saveLanguageCourse(store);
+    saveGuide(store);
+    const link = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await show();
+    await tap('Practice test 1');
+    see('1 of 2');
+    await tapIcon('I read every mistake again');
+    see('2 of 2');
+    await tap('first test');
+    expect(link).toHaveBeenCalledWith('https://example.org/test');
+  });
+
+  test('change it in the form, and the ticks stay', async () => {
+    saveLanguageCourse(store);
+    saveGuide(store);
+    await show();
+    await tap('Practice test 1');
+    await tap('Edit task');
+    await fireEvent.changeText(screen.getByLabelText('Done when, one box for each line (optional)'), 'I finished in 60 minutes\nI wrote a summary');
+    await tap('Save task');
+    const [task] = store.data.plan.tasks(1);
+    expect(readGuide(task.details).steps).toEqual([{ text: 'I finished in 60 minutes', done: true }, { text: 'I wrote a summary', done: false }]);
   });
 });
 

@@ -257,6 +257,12 @@ export function TaskForm({ id, projectId }: { id: number; projectId: number }) {
         />
       </Part>
       <Part>
+        <Field label={words.about} value={draft.about} hint={words.aboutHint} long onChange={(about) => set({ about })} />
+      </Part>
+      <Part show={once}>
+        <Field label={words.stepsLabel} value={draft.steps} hint={words.stepsHint} long onChange={(steps) => set({ steps })} />
+      </Part>
+      <Part>
         <Words kind="h3" style={styles.title}>
           {words.progress}
         </Words>

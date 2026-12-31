@@ -6,6 +6,7 @@ import { exerciseId, type FileGym, type FileTask, type PlanFile, sameName } from
 import { type Gym, gymChoices, gymOf, looksLikeGym, nextOwnId, type OpenSession, ownExercise, readOpenSession, type Routine, writeOpenSession, writeRoutine, writeSession } from '../core/gym';
 import { CATEGORIES, type Note } from '../core/notes';
 import { type Mood, MOODS } from '../core/mood';
+import { newGuide, readGuide, writeGuide } from '../core/guide';
 import { readReminders, type Reminder, type ReminderName, type Reminders } from '../core/reminders';
 import { hasDays, isDone, type Milestone, newMilestone, newProject, newTask, Plan, type Project, type Task } from '../core/plan';
 import { type Backup, writeBackup } from './backup';
@@ -256,13 +257,15 @@ export class Store {
     });
   }
 
-  private importTask({ title, timesAWeek, repeat, resultName, ...rest }: FileTask, project: Project, tasks: readonly Task[]) {
+  private importTask({ title, timesAWeek, repeat, resultName, about, doneWhen, ...rest }: FileTask, project: Project, tasks: readonly Task[]) {
     const { day } = this.data;
     const old = tasks.find((it) => sameName(it.title, title));
     if (old && isDone(old)) return;
     const habit = timesAWeek ?? repeat;
     const base = old ?? newTask({ projectId: project.id, title, contribution: habit === undefined ? null : 0, due: habit === undefined ? Math.max(day, project.end) : null });
-    const next = { ...base, ...defined({ ...rest, resultName }) };
+    const guide = readGuide(base.details);
+    const details = writeGuide(newGuide(about ?? guide.about, habit === undefined ? (doneWhen ?? guide.steps.map((it) => it.text)) : [], guide));
+    const next = { ...base, ...defined({ ...rest, resultName }), details };
     if (habit === undefined) return void this.write('tasks', fromTask(next));
     this.write(
       'tasks',
@@ -277,6 +280,15 @@ export class Store {
         plannedTimes: (old ? this.data.plan.habitDays(old.id) : 0) + timesUntilEnd(project, day, habit),
       }),
     );
+  }
+
+  /** Ticks one box of a task, or takes the tick away. */
+  tickStep(id: number, index: number) {
+    const task = this.data.plan.task(id);
+    if (!task) return;
+    const guide = readGuide(task.details);
+    const steps = guide.steps.map((it, i) => (i === index ? { ...it, done: !it.done } : it));
+    this.change(() => this.write('tasks', fromTask({ ...task, details: writeGuide({ ...guide, steps }) })));
   }
 
   /** The routine is replaced. Sessions and own exercises stay, and an old gym habit becomes the gym. */

@@ -1,5 +1,6 @@
 import { countDays, type Day, type Weekday } from './day';
 import { parseNumber, parsePercent, type Percent, percentText, plainNumber } from './percent';
+import { newGuide, readGuide, writeGuide } from './guide';
 import { hasDays, isHabit, isWeekly, type Milestone, newMilestone, newProject, newTask, type Plan, type Project, type Task, type Tier } from './plan';
 
 /** What is wrong with a form. The app shows one at a time, in simple words. */
@@ -83,6 +84,9 @@ export interface TaskDraft {
   readonly standard: string;
   readonly reached: string;
   readonly tier: Tier;
+  readonly about: string;
+  /** One box for each line. */
+  readonly steps: string;
 }
 
 const WORK_DAYS: readonly Weekday[] = [0, 1, 2, 3, 4];
@@ -101,6 +105,8 @@ export const newTaskDraft = (draft: Pick<TaskDraft, 'projectId'> & Partial<TaskD
   standard: '',
   reached: '',
   tier: 1,
+  about: '',
+  steps: '',
   ...draft,
 });
 
@@ -120,6 +126,8 @@ export const taskDraft = (task: Task, today: Day): TaskDraft => ({
   standard: task.standard === null ? '' : plainNumber(task.standard),
   reached: task.reached === null ? '' : percentText(task.reached),
   tier: task.tier,
+  about: readGuide(task.details).about,
+  steps: readGuide(task.details).steps.map((it) => it.text).join('\n'),
 });
 
 export function checkTask(draft: TaskDraft, plan: Plan, today: Day): Checked<Task> {
@@ -130,7 +138,7 @@ export function checkTask(draft: TaskDraft, plan: Plan, today: Day): Checked<Tas
   if (!title) return { problem: 'noTitle' };
   if (!project) return { problem: 'noProject' };
   if (draft.contribution.trim() && contribution === null) return { problem: 'badContribution' };
-  const same = { id: draft.id, projectId: draft.projectId, title, details: old?.details ?? null };
+  const same = { id: draft.id, projectId: draft.projectId, title, details: writeGuide(newGuide(draft.about, draft.kind === 'once' ? draft.steps.split('\n') : [], old && readGuide(old.details))) };
   if (draft.kind !== 'once') {
     if (draft.kind === 'days' && draft.days.length === 0) return { problem: 'noDays' };
     const habit = { ...same, contribution: contribution ?? 0, plannedTimes: plannedTimesOf(draft, plan, project, today) };
