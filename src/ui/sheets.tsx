@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming,
 } from 'react-native-reanimated';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { type Muscle } from '../core/exercises';
+import { linksIn, readGuide } from '../core/guide';
 import { FULL, parseNumber, type Percent, percentText, plainNumber } from '../core/percent';
 import {
   hasDays, isDone, isHabit, isWeekly, isOpen as isOpenProject, type Plan, reachedStandard, type Task, XP_PROJECT, XP_STANDARD_REACHED, XP_TASK, xpForLevel, xpOf,
@@ -21,8 +22,8 @@ import { DataContext, useData, useDesk } from './desk';
 import { WhenChoice } from './pick-screen';
 import { MuscleSheet } from './gym/muscle-sheet';
 import { CategorySheet, NoteSheet } from './notes/note-sheets';
-import { Confetti, CountingText, smooth } from './motion';
-import { Button, Card, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
+import { Confetti, CountingText, Press, smooth } from './motion';
+import { Button, Card, CheckBox, Dim, Field, ListRow, Mistake, ProgressBar, ValueRow, Words } from './parts';
 import { EDGE, GOLD, ON_GOLD, SHADE, type, useColours } from './theme';
 import { dueText, fullDate, repeatText, weekText, words } from './words';
 
@@ -321,6 +322,7 @@ function TaskSheet({ id }: { id: number }) {
       {isHabit(task) && !!contribution && (
         <ValueRow name={words.wholeHabit} value={words.habitOf(percentText(plan.habitEarned(id)), percentText(contribution))} />
       )}
+      {!isGym && <GuideOf task={task} />}
       <View style={styles.buttons}>
         {!isToday && <Dim style={styles.centre}>{words.notToday}</Dim>}
         {isToday && !plan.doneRow(task, day) && (
@@ -348,6 +350,52 @@ function TaskSheet({ id }: { id: number }) {
           />
         )}
       </View>
+    </>
+  );
+}
+
+/** What the task explains, with its links, and its boxes. A tick is saved at once. */
+function GuideOf({ task }: { task: Task }) {
+  const { store, say } = useDesk();
+  const { line } = useColours();
+  const { about, steps } = readGuide(task.details);
+  return (
+    <>
+      {about !== '' && (
+        <Words style={styles.gap}>
+          {linksIn(about).map(({ text, link }, i) =>
+            link ? (
+              <Text key={i} role="link" style={styles.link} onPress={() => void Linking.openURL(link).catch(() => say(words.noBrowser))}>
+                {text}
+              </Text>
+            ) : (
+              text
+            ),
+          )}
+        </Words>
+      )}
+      {steps.length > 0 && (
+        <View style={styles.gap}>
+          <View style={styles.stepsHead}>
+            <Words kind="strong">{words.doneWhen}</Words>
+            <Dim kind="small">{words.stepsDone(steps.filter((it) => it.done).length, steps.length)}</Dim>
+          </View>
+          {steps.map((it, i) => (
+            <Press
+              key={i}
+              smallest={0.985}
+              role="checkbox"
+              aria-checked={it.done}
+              aria-label={it.text}
+              onPress={() => store.tickStep(task.id, i)}
+              style={[styles.step, { borderColor: line }]}
+            >
+              <CheckBox done={it.done} />
+              <Words style={styles.grow}>{it.text}</Words>
+            </Press>
+          ))}
+        </View>
+      )}
     </>
   );
 }
@@ -592,5 +640,8 @@ const styles = StyleSheet.create({
   outcome: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, borderRadius: 14, padding: 14, overflow: 'hidden' },
   result: { marginTop: 8, marginBottom: 4 },
   change: { marginTop: 18, marginBottom: 8, gap: 5 },
+  link: { textDecorationLine: 'underline' },
+  stepsHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, minHeight: 52, paddingVertical: 6 },
   badge: { width: 52, height: 52, borderRadius: 15, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' },
 });

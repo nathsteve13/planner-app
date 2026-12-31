@@ -1,3 +1,5 @@
+import { readPlanFile } from '../core/plan-file';
+import { readGuide } from '../core/guide';
 import { readFileSync } from 'node:fs';
 import { testDatabase } from '../../test/database';
 import { dayOf, WEEK } from '../core/day';
@@ -176,4 +178,18 @@ test('an update from version 0.4.0 keeps everything', () => {
   expect(plan.xp).toBe(40);
   expect(notes).toEqual([]);
   expect(gym).toBeNull();
+});
+
+test('a second import keeps the ticks of a task', () => {
+  const store = new Store(testDatabase(), () => now);
+  const bring = (steps: string[]) => {
+    const task = { title: 'Test 1', about: 'Read it', done_when: steps };
+    const project = { name: 'Course', start: '2027-05-05', end: '2027-08-31', finished_when: 'I pass', tasks: [task] };
+    store.importPlan(readPlanFile(JSON.stringify({ format: 1, projects: [project] }), store.data.plan, null).file!);
+  };
+  const guide = () => readGuide(store.data.plan.tasks(1)[0].details);
+  bring(['A', 'B']);
+  store.tickStep(store.data.plan.tasks(1)[0].id, 1);
+  bring(['B', 'C']);
+  expect(guide()).toEqual({ about: 'Read it', steps: [{ text: 'B', done: true }, { text: 'C', done: false }] });
 });

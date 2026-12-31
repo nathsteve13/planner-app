@@ -33,6 +33,14 @@ export const words = {
   buildingLabel: (name: string) => `The building of ${name} in 3D. Drag to turn it.`,
   eachBlock: 'Each block is work you finished',
 
+  about: 'What to do or read (optional)',
+  aboutHint: 'Links work too',
+  stepsLabel: 'Done when, one box for each line (optional)',
+  stepsHint: 'I can explain it without my notes',
+  doneWhen: 'Done when',
+  noBrowser: 'No app on this phone can open this link.',
+  stepsDone: (done: number, all: number) => `${done} of ${all}`,
+
   level: (level: number) => `Level ${level}`,
   streakLabel: (days: string) => `Streak: ${days}`,
   moods: ['Not in the mood', 'Normal', 'Super'],
@@ -569,6 +577,7 @@ const fileProblems: Record<FileProblem, (field: string) => string> = {
   order: () => '"end" is before "start".',
   missing: (field) => `"${field}" is missing.`,
   list: (field) => `"${field}" must be a list in [ ].`,
+  texts: (field) => `"${field}" must be a list of texts, such as ["I can explain it"].`,
   percent: (field) => `"${field}" must be a number from 0 to 100.`,
   number: (field) => `"${field}" is not a number that fits.`,
   tier: () => '"tier" must be "must", "should" or "could".',

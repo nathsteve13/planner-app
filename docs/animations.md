@@ -24,6 +24,7 @@ Every action in the app has an animation. `design/planner-design.html` shows all
 | Open Today, Milestones or a project | The buildings grow one after another. |
 | Turn the city | It follows the finger and turns a little further after it. |
 | Pick a task | The check draws itself with small sparks, and the number of picked tasks changes. |
+| Tick a box inside a task | The check draws itself with small sparks, and the count above changes. |
 | New level | The level number turns into place, with confetti. |
 | Create a project | A crane rises, brings the first stone, and the outline of the building grows. |
 | Confirm a project | The lights turn on floor by floor, the flag goes up, then confetti. |

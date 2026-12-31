@@ -16,6 +16,8 @@ export interface FileTask {
   readonly reached?: Percent;
   readonly repeat?: readonly Weekday[];
   readonly timesAWeek?: number;
+  readonly about?: string;
+  readonly doneWhen?: readonly string[];
 }
 
 export interface FileMilestone {
@@ -62,7 +64,7 @@ export interface PlanFile {
 
 /** What is wrong. The words for each one are in words.ts. */
 export type FileProblem =
-  | 'empty' | 'notJson' | 'isBackup' | 'format' | 'nothing' | 'object' | 'name' | 'type' | 'date' | 'order' | 'missing' | 'list' | 'percent'
+  | 'empty' | 'notJson' | 'isBackup' | 'format' | 'nothing' | 'object' | 'name' | 'type' | 'date' | 'order' | 'missing' | 'list' | 'texts' | 'percent'
   | 'number' | 'tier' | 'repeat' | 'times' | 'standard' | 'exercise' | 'muscle' | 'milestone' | 'twice' | 'twoGyms';
 
 export interface FileMistake {
@@ -205,7 +207,16 @@ class Reader {
       reached,
       repeat: this.repeat(value.repeat),
       timesAWeek,
+      about: this.text(value, 'about'),
+      doneWhen: this.texts(value, 'done_when'),
     };
+  }
+
+  private texts(it: Json, field: string): readonly string[] | undefined {
+    if (it[field] == null) return undefined;
+    const texts = this.items(it, field);
+    if (texts.some((one) => typeof one !== 'string')) return this.wrong('texts', field);
+    return texts as string[];
   }
 
   private repeat(value: unknown): readonly Weekday[] | undefined {
@@ -358,7 +369,7 @@ export const examplePlan = (today: Day): string => {
           finished_when: 'I pass the B1 exam',
           share: 100,
           tasks: [
-            { title: 'Practice test 1', due: date(14), tier: 'must', contribution: 25, result: 'Score', standard: 60, if_reached: 50 },
+            { title: 'Practice test 1', due: date(14), tier: 'must', contribution: 25, result: 'Score', standard: 60, if_reached: 50, about: 'Use the test on https://example.org, without a dictionary.', done_when: ['I finished in 60 minutes', 'I read every mistake again'] },
             { title: 'Read 5 short books', due: date(60), tier: 'could', contribution: 50 },
             { title: 'Learn 10 words', repeat: 'daily' },
             { title: 'Talk with a friend', times_a_week: 2 },
