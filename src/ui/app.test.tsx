@@ -402,6 +402,42 @@ describe('picking', () => {
   });
 });
 
+describe('moods', () => {
+  test('not in the mood shows only small things, and tomorrow is normal again', async () => {
+    saveHabit(store, saveLanguageCourse(store));
+    await show();
+    await tap('Not in the mood');
+    see('Can wait');
+    expect(screen.queryByLabelText('Finish Practice test 1')).toBeNull();
+    expect(screen.getByLabelText('Finish Learn 10 words')).toBeOnTheScreen();
+    await screen.unmount();
+    now = new Date(2027, 4, 6, 20);
+    store = new Store(database, () => now);
+    await show();
+    seeNot('Can wait');
+  });
+
+  test('a super day offers 2 more tasks, and I can finish one at once', async () => {
+    saveLanguageCourse(store);
+    await show();
+    await tap('Super');
+    see('Extra, if you have energy');
+    await tapIcon('Finish Practice test 3');
+    await tapIcon('Close');
+    expect(tasks()[2].doneOn).toBe(TODAY);
+  });
+
+  test('a gym session is short when I am not in the mood', async () => {
+    saveGym(store);
+    saveGymHistory(store);
+    store.pick(store.data.gym!.habit.id, TODAY);
+    await show();
+    await tap('Not in the mood');
+    await tapIcon('Finish Gym');
+    expect(store.data.session?.exercises.map((it) => it.sets.length)).toEqual([2, 2]);
+  });
+});
+
 describe('evaluating', () => {
   const add = (text: string, category = 'Work', change = {}) => store.saveNote(newNote({ day: TODAY - 1, category, text, ...change }));
 

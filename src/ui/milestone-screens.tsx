@@ -139,9 +139,10 @@ function timeLeft({ start, end }: Milestone, day: Day): string {
 }
 
 export function MilestoneScreen({ id }: { id: number }) {
-  const { plan, day } = useData();
+  const { plan, day, mood } = useData();
   const { navigator } = useDesk();
-  const { onSky, ink } = useColours();
+  const { onSkies, ink } = useColours();
+  const onSky = onSkies[mood];
   const milestone = plan.milestone(id);
   if (!milestone) return null;
   const progress = plan.milestoneProgress(id);

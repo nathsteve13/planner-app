@@ -48,9 +48,10 @@ function stateOf(project: Project, day: number): string {
 }
 
 export function ProjectScreen({ id }: { id: number }) {
-  const { plan, notes: allNotes } = useData();
+  const { plan, mood, notes: allNotes } = useData();
   const { navigator } = useDesk();
-  const { onSky, ink } = useColours();
+  const { onSkies, ink } = useColours();
+  const onSky = onSkies[mood];
   const project = plan.project(id);
   if (!project) return null;
   const progress = plan.progress(id);

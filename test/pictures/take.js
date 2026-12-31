@@ -109,6 +109,11 @@ async function main() {
   for (const colorScheme of ['light', 'dark']) {
     await way(`${colorScheme}-`, { colorScheme }, async ({ tap, icon, type, picture, page }) => {
       await picture('today');
+      await tap('Not in the mood');
+      await picture('mood-low');
+      await tap('Super');
+      await picture('mood-super');
+      await tap('Normal');
       await tap('Pick for tomorrow');
       await icon('Practice test 3');
       await icon('Gym');

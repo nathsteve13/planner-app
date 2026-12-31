@@ -28,6 +28,13 @@ export const words = {
 
   level: (level: number) => `Level ${level}`,
   streakLabel: (days: string) => `Streak: ${days}`,
+  moods: ['Not in the mood', 'Normal', 'Super'],
+  thenStop: 'Do these, then stop',
+  nothingSmall: 'Nothing small for today. Rest is fine.',
+  canWait: 'Can wait',
+  asksTomorrow: 'The app asks about this again tomorrow.',
+  extra: 'Extra, if you have energy',
+  shortSession: 'Short session',
   picked: 'Picked for today',
   tiers: ['Must', 'Should', 'Could'],
   left: (count: number) => `${count} left`,

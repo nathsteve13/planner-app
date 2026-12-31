@@ -1,5 +1,6 @@
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 import { FULL } from '../core/percent';
+import { moodDay } from '../core/mood';
 import { isDone, type Task } from '../core/plan';
 import type { Data } from '../data/store';
 import { CHECK_PATH } from '../ui/icons';
@@ -25,8 +26,8 @@ interface Props {
   height: number;
 }
 
-export function PlannerWidget({ data: { plan, day, gym }, width, height }: Props) {
-  const tasks = plan.today(day);
+export function PlannerWidget({ data: { plan, day, gym, mood }, width, height }: Props) {
+  const tasks = moodDay(plan, day, mood).now;
   const finished = tasks.filter((it) => plan.doneRow(it, day)).length;
   const done = tasks.length === 0 ? 0 : Math.round((finished / tasks.length) * FULL);
   const { tall, top, right, bottom } = skylineOf(width, height);
