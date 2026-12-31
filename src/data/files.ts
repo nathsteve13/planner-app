@@ -2,7 +2,7 @@ import { Directory, File } from 'expo-file-system';
 import { type Day, dayCode } from '../core/day';
 
 /** The user chooses a folder on the phone, and the app saves the file there. Null means that the user went back. */
-export async function saveBackup(text: string, day: Day): Promise<boolean | null> {
+export async function saveFile(name: string, type: string, text: string): Promise<boolean | null> {
   let folder: Directory;
   try {
     folder = await Directory.pickDirectoryAsync();
@@ -10,7 +10,7 @@ export async function saveBackup(text: string, day: Day): Promise<boolean | null
     return null;
   }
   try {
-    const file = folder.createFile(`planner-${dayCode(day)}.json`, 'application/json');
+    const file = folder.createFile(name, type);
     await file.write(text);
     // Reading it again finds a full or broken memory card.
     return (await file.text()) === text;
@@ -18,6 +18,8 @@ export async function saveBackup(text: string, day: Day): Promise<boolean | null
     return false;
   }
 }
+
+export const saveBackup = (text: string, day: Day) => saveFile(`planner-${dayCode(day)}.json`, 'application/json', text);
 
 /** Ten years of heavy use is far below this. It stops a wrong file from filling the memory. */
 const MAX_BYTES = 40_000_000;

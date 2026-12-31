@@ -495,6 +495,12 @@ export const words = {
   reminderBlocked: 'Android does not allow notifications for this app.',
   openSettings: 'Open settings',
 
+  crashTitle: 'Something went wrong',
+  crashText: 'Your data is safe on this phone. A short report is saved. It stays here until you share it.',
+  crashAgain: 'Open the app again',
+  saveReport: 'Save the report as a file',
+  reportHelp: 'The app stopped because of a mistake in its code. This report helps to fix it. Read it before you share it.',
+
   backup: 'Backup and storage',
   backupText: 'Export and restore',
   dataUsed: 'used by your data. The limit is 5 MB.',

@@ -29,6 +29,8 @@ export interface Data {
   readonly reminders: Reminders;
   /** False until the user said yes or no to a notification. */
   readonly remindersChosen: boolean;
+  /** What went wrong the last time that the app broke. It leaves the phone only when the user saves it as a file. */
+  readonly report: string | null;
 }
 
 /** What the app shows after a task is finished. [newLevel] is null when the level stayed the same. */
@@ -208,6 +210,11 @@ export class Store {
   /** The mood is only for today. Tomorrow starts normal again. */
   setMood(mood: Mood) {
     this.change(() => this.set(MOOD, `${this.data.day} ${mood}`));
+  }
+
+  /** Keeps only the newest report. Null removes it. */
+  keepReport(report: string | null) {
+    this.change(() => (report === null ? this.db.runSync('DELETE FROM settings WHERE name = ?', REPORT) : this.set(REPORT, report)));
   }
 
   setReminder(name: ReminderName, reminder: Reminder) {
@@ -393,6 +400,7 @@ export class Store {
       gym,
       mood: MOODS.find((it) => this.setting(MOOD) === `${planningDay(this.now())} ${it}`) ?? 1,
       reminders: readReminders(this.setting(REMINDERS_KEY)),
+      report: this.setting(REPORT),
       remindersChosen: this.setting(REMINDERS_KEY) !== null,
       notes: notes.map(toNote),
       categories: categories === null ? CATEGORIES : (JSON.parse(categories) as string[]),
@@ -435,6 +443,7 @@ const defined = <T extends object>(it: T) => Object.fromEntries(Object.entries(i
 
 const LAST_BACKUP = 'last_backup';
 const SESSION = 'gym_session';
+const REPORT = 'report';
 const MOOD = 'mood';
 const REMINDERS_KEY = 'reminders';
 const CATEGORIES_KEY = 'categories';
