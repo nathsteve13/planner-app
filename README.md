@@ -2,7 +2,7 @@
 
 A free planner for Android, and later for iPhone, that works like a game. Every goal is a building, and every finished task makes it taller. It works fully offline and keeps all data on the phone.
 
-**Status:** version 1.0.0 has every planned part. You can:
+**Status:** version 1.0.1 has every planned part. You can:
 
 - plan milestones, projects, tasks and habits, and see them on a time line and as a city in 3D
 - pick the tasks for tomorrow, choose the mood of the day, and finish tasks with a result

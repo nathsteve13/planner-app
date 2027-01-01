@@ -31,7 +31,7 @@ These rules were agreed before the first code. Change them only when the owner d
 - Tasks have no duration.
 - A task has a **due date**, the last day to finish it, and a **tier**: Must, Should or Could. Without a due date, the end of the project counts.
 - Neither puts a task on a day. A new task waits in the list, also when it comes from a file.
-- The user **picks** tasks for today or tomorrow, usually the evening before. The list shows the open tasks of all projects: first Must, then Should, then Could, and in each tier the earliest due date first. Tasks of projects that have not started are behind one button.
+- The user **picks** tasks for today or tomorrow, usually the evening before. The list shows the open tasks of all projects: first Must, then Should, then Could, and in each tier the earliest due date first. Tasks of projects that have not started are behind one button above the list, and the user can pick them early.
 - Today and the widget show only the picked tasks and the habits of that day. A habit with fixed days comes by itself.
 - A habit can also have a **number of times a week** without fixed days, such as gym 3 times a week. It waits in the list with "1 of 3 this week", and the user picks its days. Skipping it gives no warning, the count starts at 0 on Monday, and more than the goal is a bonus.
 - Today warns about tasks that nobody picked and that are late or due in the next 2 days.

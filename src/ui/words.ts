@@ -69,7 +69,7 @@ export const words = {
   pickHelp: 'Tap what you will do. Habits with fixed days come by themselves.',
   allProjects: 'All',
   nothingToPick: 'No open tasks here. Add tasks to a project first.',
-  showLater: (count: number) => (count === 1 ? 'Show 1 task of a project that starts later' : `Show ${count} tasks of projects that start later`),
+  showLater: 'Show projects that start later',
   hideLater: 'Hide projects that start later',
   pickedCount: (count: number, date: string) => (count === 1 ? `1 task for ${date}` : `${count} tasks for ${date}`),
   ready: 'Ready',
